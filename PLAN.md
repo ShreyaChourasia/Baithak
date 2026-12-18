@@ -1,0 +1,56 @@
+# Plan
+
+Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a milestone slips, cut P1 first, never P0.
+
+## M0: Plans (now)
+- [x] Install `premium-web-design` skill into `.claude/skills/`
+- [x] `CLAUDE.md`, `PLAN.md`, `docs/design-plan.md`
+- [ ] Owner OK on plans
+
+## M1: Solver first
+- [ ] `data/generate_seed.py` → `seed_wedding.csv` (~400 guests, ~120 households, 12 elders 75+, 6 infants, 3 wheelchair, 2 hearing-impaired, feud Rakesh Sharma / Vinod Verma) and `seed_venue.json` (40×10 tables, 4 heaters, 2 entrances, stage + 2 speakers, buffet, ramp)
+- [ ] Table scores: warmth, noise, accessibility, stage view, adjacency
+- [ ] CP-SAT model: hard constraints with assumption literals, soft goals, stability term, household split across adjacent tables
+- [ ] Seat order inside tables; reason codes; soft-goal scores; "rules satisfied X/Y"
+- [ ] Infeasibility → smallest conflicting rule set in plain language
+- [ ] pytest: capacity, each hard rule type, infeasibility explanation, stability (+5 guests moves ≤ handful), 400-guest perf < 20 s
+- [ ] CLI prints the seed plan
+
+## M2: Walking skeleton on AWS
+- [ ] Install SAM CLI + AWS CLI, configure credentials (owner)
+- [ ] `template.yaml`: HTTP API, one Lambda, DynamoDB table, S3 bucket
+- [ ] "Hello" frontend on Amplify Hosting
+- [ ] Request Bedrock Nova 2 Lite access in ap-south-1, check quota
+- [ ] `docs/deploy.md` with every console step
+
+## M3: Data in, plan out
+- [ ] CSV/Excel import with per-row errors, household grouping
+- [ ] Venue editor (place tables and features on a grid) + demo venue
+- [ ] Warmth heat map on the SVG map
+- [ ] Solver container Lambda + Step Functions "Plan" workflow; progress steps shown in UI
+- [ ] Plan → map shows seated dots
+
+## M4: Plain-language rules
+- [ ] Bedrock tool-use parser with strict JSON schema
+- [ ] Fuzzy guest matcher (name + relation), ambiguity chips
+- [ ] Confirmation card (Confirm / Edit), manual rule builder
+- [ ] Fallback pattern parser + "AI offline" badge
+
+## M5: The signature moment
+- [ ] "Why here?" popover (deterministic reasons, optional Bedrock rephrase)
+- [ ] RSVP change dialog → stability re-solve → diff panel ("5 added · 3 moved · 0 rules broken")
+- [ ] GSAP Flip: only affected dots glide; reduced motion = instant swap + highlight
+- [ ] Conflict card with one-click relaxations
+
+## M6: P1 extras
+- [ ] Guest seat finder (mobile, Hindi/English, typo-tolerant, path from entrance, event token)
+- [ ] QR poster, table-card PDF, caterer CSV
+- [ ] Drag to reseat, live rule check, lock
+- [ ] Plan versions + undo
+- [ ] Cognito behind a flag
+
+## M7: Polish and demo
+- [ ] premium-web-design review (Impeccable audit + anti-slop)
+- [ ] Phone widths, reduce-motion, keyboard, 4.5:1 contrast
+- [ ] "Demo mode" button replays §8 reliably
+- [ ] `docs/architecture.md` Mermaid diagram, README final
