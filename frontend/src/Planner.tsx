@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type Derived, type Guest, type Plan, type Run, type Venue, type WeddingEvent, type Weights } from './api'
+import Rules from './Rules'
 import VenueMap from './VenueMap'
 import './planner.css'
 
@@ -60,7 +61,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
         <button className="brand-btn" onClick={onExit} aria-label="Baithak, back to start">Baithak</button>
         <div className="topbar-title">
           <h2>{ev.name}</h2>
-          <span className="muted small">{ev.venue.name}</span>
+          <span className="muted small">{guestLine(ev)}</span>
         </div>
         <div className="topbar-actions">
           <button className={`btn${editing ? ' btn-primary' : ''}`} aria-pressed={editing}
@@ -83,7 +84,11 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
             {selected && plan?.status === 'ok'
               ? <TableDetail id={selected} ev={ev} plan={plan} guests={guests} derived={ev.derived} onClose={() => setSelected(null)} />
               : <>
-                  <GuestSummary ev={ev} />
+                  <Rules ev={ev} plan={plan} onRules={rules => {
+                    setEv({ ...ev, rules })
+                    if (plan) setStale('Rules changed. Plan again to apply them.')
+                  }} />
+                  <SeatCheck ev={ev} />
                   <Goals ev={ev} onChange={w => { setEv({ ...ev, weights: w }); if (plan) setStale('Goals changed. Plan again to apply them.') }} />
                   {plan && <PlanSummary plan={plan} ev={ev} />}
                 </>}
@@ -105,23 +110,18 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   )
 }
 
-function GuestSummary({ ev }: { ev: WeddingEvent }) {
+function guestLine(ev: WeddingEvent) {
   const coming = ev.guests.filter(g => g.rsvp === 'yes')
   const waiting = ev.guests.filter(g => g.rsvp === 'pending').length
-  const families = new Set(coming.map(g => g.household)).size
-  const seats = coming.reduce((n, g) => n + g.party_size + (g.tags.includes('wheelchair') ? 1 : 0), 0)
-  const capacity = ev.venue.tables.reduce((n, t) => n + t.capacity, 0)
-  const short = seats - capacity
-  return (
-    <section className="block">
-      <h3>Guests</h3>
-      <p className="big-line"><strong>{coming.length}</strong> coming, in {families} families</p>
-      <p className="small muted">
-        {waiting} not replied yet · {seats} of {capacity} seats needed
-      </p>
-      {short > 0 && <p className="notice notice-error small" role="alert">That's {short} more seats than the venue has. Add tables in Edit venue.</p>}
-    </section>
-  )
+  return `${coming.length} coming · ${new Set(coming.map(g => g.household)).size} families · ${waiting} not replied`
+}
+
+function SeatCheck({ ev }: { ev: WeddingEvent }) {
+  const seats = ev.guests.filter(g => g.rsvp === 'yes')
+    .reduce((n, g) => n + g.party_size + (g.tags.includes('wheelchair') ? 1 : 0), 0)
+  const short = seats - ev.venue.tables.reduce((n, t) => n + t.capacity, 0)
+  if (short <= 0) return null
+  return <p className="notice notice-error small" role="alert">{seats} seats needed: that's {short} more than the venue has. Add tables in Edit venue.</p>
 }
 
 const GOALS: { key: keyof Weights; label: string; min?: number; ends?: [string, string] }[] = [

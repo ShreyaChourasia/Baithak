@@ -27,3 +27,22 @@ def test_upload_reports_bad_rows():
     out = parse_guests("g.csv", b"Name,Family,Age\nA,F,abc\nB,F,40\n,F,3\n")
     assert [g["name"] for g in out["guests"]] == ["B"]
     assert [e["row"] for e in out["errors"]] == [2, 4]
+
+
+def test_rule_parse_confirm_and_plan_keeps_it(monkeypatch):
+    monkeypatch.setenv("BEDROCK_DISABLED", "1")
+    ev = client.post("/api/events/demo").json()
+    out = client.post(f"/api/events/{ev['id']}/rules/parse", json={"text": "Dadi heater ke paas"}).json()
+    assert out["ai"] is False and out["missing"] == ["Which Dadi?"]
+    draft = out["draft"]
+    assert client.post(f"/api/events/{ev['id']}/rules", json={"draft": draft}).status_code == 400  # not picked yet
+    draft["slots"][0]["selected"] = [draft["slots"][0]["candidates"][0]["id"]]
+    rules = client.post(f"/api/events/{ev['id']}/rules", json={"draft": draft}).json()
+    assert rules[0]["id"] == "R1" and "warmest tables" in rules[0]["text"]
+    rules = client.patch(f"/api/events/{ev['id']}/rules/R1", json={"hard": False}).json()
+    assert rules[0]["hard"] is False
+    assert client.delete(f"/api/events/{ev['id']}/rules/R1").json() == []
+    # The manual builder sends people it already picked, with no candidate list
+    built = dict(type="at_table", hard=True, strict=False, side=None, tables=["T3"], source_text="",
+                 slots=[dict(mention="chosen guests", kind="guest", candidates=[], selected=[ev["guests"][0]["id"]])])
+    assert "Table 3" in client.post(f"/api/events/{ev['id']}/rules", json={"draft": built}).json()[0]["text"]

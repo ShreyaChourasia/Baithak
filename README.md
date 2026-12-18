@@ -2,7 +2,7 @@
 
 A winter wedding seating planner. It turns a guest list and plain-language family rules ("Dadi heater ke paas") into a seating plan that is warm, fair and conflict-free, explains every seat, and re-plans in seconds when RSVPs change. Built for the AWS winter hackathon.
 
-Status: **M3 done locally**: import, venue editor, warmth heat map, Plan with live progress. AWS deploy comes after M5. See `PLAN.md`.
+Status: **M4 done locally**: import, venue editor, warmth heat map, Plan with live progress, plain-language rules (Hindi, English, Hinglish) with confirmation cards. AWS deploy comes after M5. See `PLAN.md`.
 
 ## Run locally
 
@@ -30,6 +30,12 @@ Screenshots per milestone live in `docs/screenshots/`.
 - Soft goals (sliders): warmth for elders, babies and unwell guests, warmth fairness, quiet for elders, stage view for VIPs and hearing-impaired guests, friend groups and languages together, side mixing.
 - Re-plans add a heavy penalty for every guest moved, so a late RSVP moves as few people as possible.
 - Table warmth, noise, stage view and ramp access come from distances to heaters, doors, open sides, speakers, the stage and the ramp.
+
+## Rules in plain language
+
+Type "Sharma chacha aur Verma mama ko alag rakhna" and a card shows what was understood, with chips when a name could mean more than one guest ("Which Dadi?"). Nothing is saved until you confirm. Amazon Bedrock (Nova 2 Lite, tool use with a strict JSON schema) reads the sentence when AWS is reachable; otherwise a small pattern parser does, and the panel says "AI offline, using basic parser". Either way the model only proposes; names are matched to guests in code and you confirm.
+
+Set `BEDROCK_MODEL_ID` to override the default `global.amazon.nova-2-lite-v1:0`, or `BEDROCK_DISABLED=1` to force the basic parser.
 
 ## Architecture and deploy
 

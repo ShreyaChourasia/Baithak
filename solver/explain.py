@@ -15,10 +15,14 @@ def _person(g: Guest | None, gid: str) -> str:
 
 
 def _people(r: Rule, by_id: dict[str, Guest]) -> str:
-    names = [_person(by_id.get(gid), gid) for gid in r.guests]
+    gs = [by_id.get(gid) for gid in r.guests]
+    rels = {g.relation for g in gs if g}
+    if len(gs) > 3 and len(rels) == 1 and all(gs):
+        return f"All {len(gs)} {rels.pop()}s"
+    names = [_person(g, gid) for g, gid in zip(gs, r.guests)]
     if len(names) > 3:
         return f"{names[0]}, {names[1]} and {len(names) - 2} others"
-    return " and ".join([", ".join(names[:-1]), names[-1]]) if len(names) > 1 else (names[0] if names else "Nobody")
+    return " and ".join([", ".join(names[:-1]), names[-1]]) if len(names) > 1 else (names[0] if names else "Someone")
 
 
 def _tables(r: Rule, venue: Venue) -> str:
@@ -35,15 +39,15 @@ def describe_rule(r: Rule, by_id: dict[str, Guest], venue: Venue) -> str:
     if r.type == "keep_together":
         return f"{who} sit together, at the same or neighbouring tables."
     if r.type == "near_heater":
-        return f"{who} sit{'s' if len(r.guests) == 1 else ''} at one of the warmest tables, near a heater."
+        return f"{who} sit{'s' if len(r.guests) <= 1 else ''} at one of the warmest tables, near a heater."
     if r.type == "away_from_speakers":
-        return f"{who} sit{'s' if len(r.guests) == 1 else ''} away from the speakers."
+        return f"{who} sit{'s' if len(r.guests) <= 1 else ''} away from the speakers."
     if r.type == "near_stage":
-        return f"{who} sit{'s' if len(r.guests) == 1 else ''} near the stage."
+        return f"{who} sit{'s' if len(r.guests) <= 1 else ''} near the stage."
     if r.type == "accessible":
-        return f"{who} sit{'s' if len(r.guests) == 1 else ''} on the ramp path."
+        return f"{who} sit{'s' if len(r.guests) <= 1 else ''} on the ramp path."
     if r.type == "at_table":
-        return f"{who} sit{'s' if len(r.guests) == 1 else ''} at {_tables(r, venue)}."
+        return f"{who} sit{'s' if len(r.guests) <= 1 else ''} at {_tables(r, venue)}."
     if r.type == "table_reserved_for":
         for_whom = []
         if r.side:

@@ -25,10 +25,10 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 - [x] Plan → map shows seated dots, table detail on click
 
 ## M4: Plain-language rules
-- [ ] Bedrock tool-use parser with strict JSON schema
-- [ ] Fuzzy guest matcher (name + relation), ambiguity chips
-- [ ] Confirmation card (Confirm / Edit), manual rule builder
-- [ ] Fallback pattern parser + "AI offline" badge
+- [x] Bedrock tool-use parser with strict JSON schema (tested with a stubbed client; live call needs AWS, see M2)
+- [x] Fuzzy guest matcher (name + relation, Hindi spelling variants, Devanagari relation words), ambiguity chips
+- [x] Confirmation card (Confirm / Edit), manual rule builder
+- [x] Fallback pattern parser + "AI offline" badge
 
 ## M5: The signature moment
 - [ ] "Why here?" popover (deterministic reasons, optional Bedrock rephrase)

@@ -22,9 +22,9 @@ FEMALE = ["Sunita", "Anita", "Rekha", "Seema", "Neelam", "Pooja", "Neha", "Shwet
           "Komal", "Divya", "Isha", "Tanvi", "Aarti", "Sapna", "Rashmi", "Vandana", "Kiran", "Jyoti"]
 KID_M = ["Aarav", "Vihaan", "Reyansh", "Ayaan", "Krish", "Dhruv", "Kabir", "Arnav", "Ishaan", "Atharv"]
 KID_F = ["Aadhya", "Saanvi", "Anika", "Myra", "Kiara", "Pari", "Navya", "Avni", "Riya", "Siya"]
-BRIDE_SURNAMES = ["Sharma", "Agarwal", "Jain", "Khandelwal", "Maheshwari", "Mathur", "Rathore",
+BRIDE_SURNAMES = ["Agarwal", "Jain", "Khandelwal", "Maheshwari", "Mathur", "Rathore",
                   "Joshi", "Gupta", "Bansal", "Mittal", "Goyal"]
-GROOM_SURNAMES = ["Verma", "Srivastava", "Mishra", "Shukla", "Tandon", "Rastogi", "Awasthi",
+GROOM_SURNAMES = ["Srivastava", "Mishra", "Shukla", "Tandon", "Rastogi", "Awasthi",
                   "Tripathi", "Bajpai", "Nigam", "Dixit", "Pandey"]
 FRIEND_SURNAMES = ["Iyer", "Reddy", "Singh", "Kaur", "Banerjee", "D'Souza", "Khan", "Menon",
                    "Patel", "Chatterjee", "Nair", "Ahmed", "Gill", "Bose", "Kulkarni"]

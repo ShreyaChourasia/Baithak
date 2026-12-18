@@ -6,7 +6,7 @@ dependencies = ["ortools>=9.10"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx"]
-api = ["fastapi", "uvicorn[standard]", "openpyxl", "python-multipart"]
+api = ["fastapi", "uvicorn[standard]", "openpyxl", "python-multipart", "boto3"]
 
 [build-system]
 requires = ["setuptools>=68"]

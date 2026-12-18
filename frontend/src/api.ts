@@ -13,11 +13,17 @@ export type Plan = {
   table_of: Record<string, string>; seats: Record<string, [string, number]>; tables: Record<string, string[]>
   reasons: Record<string, Reason[]>; scores: Record<string, number>; rules_satisfied: [number, number]
   conflicts: { key: string; text: string; relax: { action: string; label: string }[] }[]
+  rule_status: Record<string, boolean>
   solve_ms: number; diff: { added: string[]; removed: string[]; moved: [string, string, string][]; rules_broken: number } | null
 }
 export type Weights = { warmth: number; quiet: number; groups: number; side_mix: number; vip_stage: number; keep_apart: number }
+export type SavedRule = { id: string; type: string; guests: string[]; tables: string[]; hard: boolean; strict: boolean; side: string | null; source_text: string; text: string }
+export type Candidate = { id: string; label: string; detail: string; score: number; members?: string[] }
+export type Slot = { mention: string; kind: 'guest' | 'group'; candidates: Candidate[]; selected: string[] }
+export type Draft = { type: string; hard: boolean; strict: boolean; side: string | null; tables: string[]; slots: Slot[]; source_text: string }
+export type Parsed = { draft?: Draft; summary?: string; missing?: string[]; ai: boolean; ai_note: string | null; error?: string }
 export type WeddingEvent = {
-  id: string; token: string; name: string; guests: Guest[]; venue: Venue; rules: unknown[]; weights: Weights
+  id: string; token: string; name: string; guests: Guest[]; venue: Venue; rules: SavedRule[]; weights: Weights
   locks: Record<string, string>; plans: Plan[]; derived: Derived; steps: { id: string; label: string }[]
 }
 export type Run = { id: string; step: string; status: 'running' | 'done' | 'error'; error: string | null; plan: Plan | null }
@@ -51,6 +57,11 @@ export const api = {
   event: (id: string) => call<WeddingEvent>(`/events/${id}`),
   putVenue: (id: string, venue: Venue) => call<{ venue: Venue; derived: Derived }>(`/events/${id}/venue`, json('PUT', { venue })),
   putWeights: (id: string, w: Weights) => call<Weights>(`/events/${id}/weights`, json('PUT', w)),
+  parseRule: (id: string, text: string) => call<Parsed>(`/events/${id}/rules/parse`, json('POST', { text })),
+  previewRule: (id: string, draft: Draft) => call<{ summary: string; missing: string[] }>(`/events/${id}/rules/preview`, json('POST', { draft })),
+  addRule: (id: string, draft: Draft) => call<SavedRule[]>(`/events/${id}/rules`, json('POST', { draft })),
+  patchRule: (id: string, rid: string, patch: Partial<SavedRule>) => call<SavedRule[]>(`/events/${id}/rules/${rid}`, json('PATCH', patch)),
+  deleteRule: (id: string, rid: string) => call<SavedRule[]>(`/events/${id}/rules/${rid}`, { method: 'DELETE' }),
   plan: (id: string, stable = false) => call<Run>(`/events/${id}/plan`, json('POST', { stable })),
   run: (id: string) => call<Run>(`/runs/${id}`),
 }

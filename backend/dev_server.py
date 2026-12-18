@@ -14,10 +14,11 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from solver import Weights
+from solver import Rule, Weights, describe_rule, venue_from_dict
 
+from . import rules as rule_reader
 from .importer import parse_guests
-from .workflow import STEPS, PlanError, derived, run_plan
+from .workflow import STEPS, PlanError, derived, guests_of, run_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / ".data"
@@ -42,9 +43,17 @@ def load(event_id) -> dict:
     return events[event_id]
 
 
+def rule_texts(ev) -> list[dict]:
+    by_id = {g.id: g for g in guests_of(ev)}
+    venue = venue_from_dict(ev["venue"])
+    keys = set(Rule.__dataclass_fields__)
+    return [{**r, "text": describe_rule(Rule(**{k: v for k, v in r.items() if k in keys}), by_id, venue)}
+            for r in ev["rules"]]
+
+
 def public(ev) -> dict:
     """What the planner UI gets: no phone numbers, plus derived table scores and the heat grid."""
-    return {**{k: v for k, v in ev.items() if k != "guests"},
+    return {**{k: v for k, v in ev.items() if k not in ("guests", "rules")}, "rules": rule_texts(ev),
             "guests": [{k: v for k, v in g.items() if k != "phone"} for g in ev["guests"]],
             "derived": derived(ev["venue"]), "steps": [dict(id=i, label=l) for i, l in STEPS]}
 
@@ -141,3 +150,67 @@ def get_run(run_id: str):
 def demo_venue():
     venue = json.loads((ROOT / "data/seed_venue.json").read_text())
     return dict(venue=venue, derived=derived(venue))
+
+
+class TextIn(BaseModel):
+    text: str
+
+
+class DraftIn(BaseModel):
+    draft: dict
+
+
+@app.post("/api/events/{event_id}/rules/parse")
+def parse_rule(event_id: str, body: TextIn):
+    text = body.text.strip()[:300]
+    if not text:
+        raise HTTPException(400, "Type a rule first.")
+    return rule_reader.parse(load(event_id), text)
+
+
+@app.post("/api/events/{event_id}/rules/preview")
+def preview_rule(event_id: str, body: DraftIn):
+    try:
+        return rule_reader.summarize(load(event_id), body.draft)
+    except (KeyError, ValueError, TypeError) as e:
+        raise HTTPException(400, f"That rule isn't complete yet ({e}).")
+
+
+@app.post("/api/events/{event_id}/rules")
+def add_rule(event_id: str, body: DraftIn):
+    ev = load(event_id)
+    try:
+        check = rule_reader.summarize(ev, body.draft)
+        rule = rule_reader.rule_from_draft(body.draft)
+    except (KeyError, ValueError, TypeError) as e:
+        raise HTTPException(400, f"That rule isn't complete yet ({e}).")
+    if check["missing"]:
+        raise HTTPException(400, check["missing"][0])
+    ids = {g["id"] for g in ev["guests"]}
+    if any(g not in ids for g in rule.guests):
+        raise HTTPException(400, "That rule mentions someone who isn't on the guest list.")
+    rule.id = f"R{max([int(r['id'][1:]) for r in ev['rules']] + [0]) + 1}"
+    ev["rules"].append(asdict(rule))
+    store(ev)
+    return rule_texts(ev)
+
+
+@app.patch("/api/events/{event_id}/rules/{rule_id}")
+def change_rule(event_id: str, rule_id: str, body: dict):
+    ev = load(event_id)
+    r = next((r for r in ev["rules"] if r["id"] == rule_id), None)
+    if not r:
+        raise HTTPException(404, "No such rule.")
+    for k in ("hard", "strict"):
+        if k in body:
+            r[k] = bool(body[k])
+    store(ev)
+    return rule_texts(ev)
+
+
+@app.delete("/api/events/{event_id}/rules/{rule_id}")
+def delete_rule(event_id: str, rule_id: str):
+    ev = load(event_id)
+    ev["rules"] = [r for r in ev["rules"] if r["id"] != rule_id]
+    store(ev)
+    return rule_texts(ev)
