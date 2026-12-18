@@ -10,3 +10,4 @@ dist/
 samconfig.toml
 .DS_Store
 *.skill
+*.egg-info/

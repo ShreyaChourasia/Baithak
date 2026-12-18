@@ -1,4 +1,0 @@
-ortools>=9.10
-
-[dev]
-pytest>=8
