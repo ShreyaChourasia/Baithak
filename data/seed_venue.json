@@ -353,10 +353,10 @@
     {
       "kind": "washroom",
       "label": "Washrooms",
-      "x": 56,
-      "y": 4,
-      "w": 4,
-      "h": 4
+      "x": 53,
+      "y": 2,
+      "w": 6,
+      "h": 3
     },
     {
       "kind": "ramp",

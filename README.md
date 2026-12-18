@@ -2,16 +2,24 @@
 
 A winter wedding seating planner. It turns a guest list and plain-language family rules ("Dadi heater ke paas") into a seating plan that is warm, fair and conflict-free, explains every seat, and re-plans in seconds when RSVPs change. Built for the AWS winter hackathon.
 
-Status: **M1 done** (solver, seed data, tests, CLI). See `PLAN.md`.
+Status: **M3 done locally**: import, venue editor, warmth heat map, Plan with live progress. AWS deploy comes after M5. See `PLAN.md`.
 
 ## Run locally
 
 ```sh
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,api]"
 pytest -q
+
+# app: two terminals
+uvicorn backend.dev_server:app --port 8000
+cd frontend && npm install && npm run dev      # http://localhost:5173
+
+# or just the solver
 python -m solver.cli data/seed_wedding.csv data/seed_venue.json --rules data/seed_rules.json
 ```
+
+Screenshots per milestone live in `docs/screenshots/`.
 
 `python data/generate_seed.py` regenerates the synthetic demo wedding (Priya Sharma weds Arjun Verma; every person is fictional).
 

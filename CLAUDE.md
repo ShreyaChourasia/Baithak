@@ -49,8 +49,8 @@ template.yaml      SAM
 ```sh
 # solver
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-pytest -q                                                    # ~11 s, includes the 400-guest solve
+pip install -e ".[dev,api]"
+pytest -q                                                    # ~15 s, includes the 400-guest solve + API smoke test
 python -m solver.cli data/seed_wedding.csv data/seed_venue.json --rules data/seed_rules.json
 
 # seed data

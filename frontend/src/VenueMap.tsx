@@ -1,0 +1,284 @@
+import { useMemo, useRef, useState } from 'react'
+import type { Derived, Feature, Guest, Plan, Table, Venue } from './api'
+
+const SEAT_R = 1.55   // metres from table centre to seat
+const TABLE_R = 1.0
+const DOT_R = 0.34
+
+type Props = {
+  venue: Venue
+  derived: Derived
+  plan?: Plan | null
+  guests?: Record<string, Guest>
+  editing?: boolean
+  dim?: boolean
+  selectedTable?: string | null
+  onSelectTable?: (id: string | null) => void
+  onVenueChange?: (v: Venue) => void
+}
+
+type Drag = { kind: 'table' | 'feature' | 'ramp'; i: number; p?: number; ox: number; oy: number }
+type Sel = { kind: 'table' | 'feature'; i: number } | null
+
+function seatXY(t: Table, idx: number, capacity = t.capacity) {
+  const a = -Math.PI / 2 + (idx * 2 * Math.PI) / capacity
+  return [t.x + SEAT_R * Math.cos(a), t.y + SEAT_R * Math.sin(a)]
+}
+
+/** Warm glow and frosted cold zones, drawn from the same 1 m warmth grid the solver scores tables with. */
+function heatImages(heat: Derived['heat']) {
+  const PX = 12  // canvas pixels per metre
+  const clamp = (n: number) => Math.max(0, Math.min(1, n))
+  const layer = (alpha: (v: number) => number, rgb: [number, number, number]) => {
+    const small = document.createElement('canvas')
+    small.width = heat.cols
+    small.height = heat.rows
+    const sctx = small.getContext('2d')!
+    const img = sctx.createImageData(heat.cols, heat.rows)
+    heat.values.forEach((v, i) => img.data.set([...rgb, Math.round(255 * alpha(v))], i * 4))
+    sctx.putImageData(img, 0, 0)
+    const big = document.createElement('canvas')
+    big.width = heat.cols * PX
+    big.height = heat.rows * PX
+    const ctx = big.getContext('2d')!
+    ctx.imageSmoothingQuality = 'high'
+    ctx.filter = `blur(${PX}px)`  // where unsupported, smooth upscaling alone still reads as a glow
+    ctx.drawImage(small, 0, 0, big.width, big.height)
+    ctx.filter = 'none'
+    return { big, ctx }
+  }
+  const warm = layer(v => 0.7 * Math.pow(clamp((v - 4.2) / 5.8), 1.25), [242, 163, 58])
+  const cold = layer(v => clamp((2.7 - v) / 2.0), [255, 255, 255])
+  // Keep the hatch only where it is cold, fading with how cold it is
+  cold.ctx.globalCompositeOperation = 'source-in'
+  cold.ctx.strokeStyle = 'rgba(245, 238, 226, 0.4)'
+  cold.ctx.lineWidth = 1.2
+  cold.ctx.beginPath()
+  for (let k = -cold.big.height; k < cold.big.width; k += 8) {
+    cold.ctx.moveTo(k, cold.big.height)
+    cold.ctx.lineTo(k + cold.big.height, 0)
+  }
+  cold.ctx.stroke()
+  return { warm: warm.big.toDataURL(), cold: cold.big.toDataURL() }
+}
+
+export default function VenueMap({ venue, derived, plan, guests, editing, dim, selectedTable, onSelectTable, onVenueChange }: Props) {
+  const svg = useRef<SVGSVGElement>(null)
+  const [draft, setDraft] = useState<Venue | null>(null)
+  const [drag, setDrag] = useState<Drag | null>(null)
+  const [sel, setSel] = useState<Sel>(null)
+  const v = draft ?? venue
+  const heat = useMemo(() => heatImages(derived.heat), [derived.heat])
+  const W = v.width, H = v.height
+
+  const toSvg = (e: React.PointerEvent) => {
+    const pt = svg.current!.createSVGPoint()
+    pt.x = e.clientX
+    pt.y = e.clientY
+    const p = pt.matrixTransform(svg.current!.getScreenCTM()!.inverse())
+    return [p.x, p.y]
+  }
+  const snap = (n: number, max: number) => Math.max(0, Math.min(max, Math.round(n * 2) / 2))
+
+  const startDrag = (e: React.PointerEvent, d: Omit<Drag, 'ox' | 'oy'>, at: [number, number]) => {
+    if (!editing) return
+    e.stopPropagation()
+    ;(e.target as Element).setPointerCapture(e.pointerId)
+    const [x, y] = toSvg(e)
+    setDraft(structuredClone(venue))
+    setDrag({ ...d, ox: x - at[0], oy: y - at[1] })
+    if (d.kind !== 'ramp') setSel({ kind: d.kind, i: d.i })
+  }
+  const move = (e: React.PointerEvent) => {
+    if (!drag || !draft) return
+    const [px, py] = toSvg(e)
+    const x = snap(px - drag.ox, W), y = snap(py - drag.oy, H)
+    const next = structuredClone(draft)
+    if (drag.kind === 'table') Object.assign(next.tables[drag.i], { x, y })
+    else if (drag.kind === 'feature') Object.assign(next.features[drag.i], { x, y })
+    else next.features[drag.i].points![drag.p!] = [x, y]
+    setDraft(next)
+  }
+  const end = () => {
+    if (drag && draft) onVenueChange?.(draft)
+    setDrag(null)
+    setDraft(null)
+  }
+
+  const add = (kind: string) => {
+    const next = structuredClone(venue)
+    const cx = Math.round(W / 2), cy = Math.round(H / 2)
+    if (kind === 'table') {
+      const n = Math.max(0, ...next.tables.map(t => parseInt(t.label) || 0)) + 1
+      next.tables.push({ id: `T${n}`, label: String(n), x: cx, y: cy, capacity: 10 })
+      setSel({ kind: 'table', i: next.tables.length - 1 })
+    } else {
+      const labels: Record<string, string> = { heater: 'Heater', entrance: 'Entrance', speaker: 'Speaker' }
+      next.features.push({ kind, x: cx, y: cy, label: labels[kind] })
+      setSel({ kind: 'feature', i: next.features.length - 1 })
+    }
+    onVenueChange?.(next)
+  }
+  const remove = () => {
+    if (!sel) return
+    const next = structuredClone(venue)
+    if (sel.kind === 'table') next.tables.splice(sel.i, 1)
+    else next.features.splice(sel.i, 1)
+    setSel(null)
+    onVenueChange?.(next)
+  }
+
+  const tablesById = Object.fromEntries(v.tables.map(t => [t.id, t]))
+  const showDots = plan?.status === 'ok' && guests && !editing
+  const span = (g: Guest) => g.party_size + (g.tags.includes('wheelchair') ? 1 : 0)
+  const dots: { key: string; x: number; y: number; g: Guest; ghost: boolean }[] = []
+  const taken = new Set<string>()
+  if (showDots) {
+    for (const [gid, [tid, idx]] of Object.entries(plan!.seats)) {
+      const t = tablesById[tid], g = guests![gid]
+      if (!t || !g) continue
+      for (let k = 0; k < span(g); k++) {   // a wheelchair or a "+1" fills the next seat too
+        const [x, y] = seatXY(t, idx + k)
+        dots.push({ key: k ? `${gid}+${k}` : gid, x, y, g, ghost: k > 0 })
+        taken.add(`${tid}:${idx + k}`)
+      }
+    }
+  }
+
+  return (
+    <div className={`map${editing ? ' map-editing' : ''}${dim ? ' map-dim' : ''}`}>
+      {editing && (
+        <div className="map-tools" role="toolbar" aria-label="Venue editor">
+          <button className="btn" onClick={() => add('table')}>Add table</button>
+          <button className="btn" onClick={() => add('heater')}>Add heater</button>
+          <button className="btn" onClick={() => add('entrance')}>Add entrance</button>
+          <button className="btn" onClick={() => add('speaker')}>Add speaker</button>
+          <button className="btn" onClick={remove} disabled={!sel}>Remove selected</button>
+          <span className="faint small">Drag anything to move it. Warmth updates when you let go.</span>
+        </div>
+      )}
+      <svg ref={svg} viewBox={`-3 -3 ${W + 6} ${H + 6}`} preserveAspectRatio="xMidYMid meet"
+           onPointerMove={move} onPointerUp={end} onPointerCancel={end}
+           onClick={() => { onSelectTable?.(null); setSel(null) }}
+           role="img" aria-label={`${v.name || 'Venue'} map with ${v.tables.length} tables`}>
+        <rect x="0" y="0" width={W} height={H} rx="0.6" className="tent" />
+        <image href={heat.warm} x="0" y="0" width={W} height={H} preserveAspectRatio="none" className="heat" />
+        <image href={heat.cold} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
+
+        {v.features.map((f, i) => (
+          <FeatureMark key={i} f={f} selected={sel?.kind === 'feature' && sel.i === i}
+                       onDown={(e, p) => f.kind === 'ramp' && p !== undefined
+                         ? startDrag(e, { kind: 'ramp', i, p }, f.points![p] as [number, number])
+                         : startDrag(e, { kind: 'feature', i }, [f.x, f.y])}
+                       editing={!!editing} />
+        ))}
+
+        {v.tables.map((t, i) => {
+          const s = derived.tables[t.id]
+          const n = plan?.tables[t.id]?.length ?? 0
+          const selected = selectedTable === t.id || (sel?.kind === 'table' && sel.i === i)
+          const label = `Table ${t.label}. ${s ? `Warmth ${Math.round(s.warmth)} of 10.` : ''}${s?.accessible ? ' On the ramp path.' : ''}${plan ? ` ${n} guests.` : ''}`
+          return (
+            <g key={t.id} className={`table${selected ? ' is-selected' : ''}`}
+               tabIndex={editing ? -1 : 0} role="button" aria-label={label} aria-pressed={selected}
+               onPointerDown={e => startDrag(e, { kind: 'table', i }, [t.x, t.y])}
+               onClick={e => { e.stopPropagation(); if (!editing) onSelectTable?.(selectedTable === t.id ? null : t.id) }}
+               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectTable?.(t.id) } }}>
+              <circle cx={t.x} cy={t.y} r={SEAT_R + 0.75} className="table-hit" />
+              <circle cx={t.x} cy={t.y} r={SEAT_R + 0.55} className="table-ring" />
+              <circle cx={t.x} cy={t.y} r={TABLE_R} className="table-top" />
+              {Array.from({ length: t.capacity }, (_, k) => {
+                const [x, y] = seatXY(t, k)
+                return taken.has(`${t.id}:${k}`) ? null
+                  : <circle key={k} cx={x} cy={y} r={DOT_R * 0.8} className="seat-empty" />
+              })}
+              <text x={t.x} y={t.y} className="table-num">{t.label}</text>
+            </g>
+          )
+        })}
+
+        <g className="dots">
+          {dots.map(d => (
+            <circle key={d.key} data-guest={d.ghost ? undefined : d.g.id} cx={d.x} cy={d.y} r={DOT_R}
+                    className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}`}>
+              {!d.ghost && <title>{d.g.name}{d.g.relation ? `, ${d.g.relation}` : ''}</title>}
+            </circle>
+          ))}
+        </g>
+      </svg>
+    </div>
+  )
+}
+
+function FeatureMark({ f, selected, editing, onDown }: {
+  f: Feature; selected: boolean; editing: boolean; onDown: (e: React.PointerEvent, p?: number) => void
+}) {
+  const cls = `feature f-${f.kind}${selected ? ' is-selected' : ''}`
+  if (f.kind === 'ramp' && f.points) {
+    const pts = f.points.map(p => p.join(',')).join(' ')
+    const [a, b] = [f.points[0], f.points[f.points.length - 1]]
+    const vertical = Math.abs(a[0] - b[0]) < Math.abs(a[1] - b[1])
+    const mid = [a[0] + (b[0] - a[0]) * 0.22, a[1] + (b[1] - a[1]) * 0.22]   // near the entrance end, clear of heaters
+    return (
+      <g className={cls}>
+        <polyline points={pts} className="ramp" />
+        <text x={mid[0] + (vertical ? 0.6 : 0)} y={mid[1] + (vertical ? 0 : -0.6)} className="f-label ramp-label"
+              transform={vertical ? `rotate(-90 ${mid[0] + 0.6} ${mid[1]})` : undefined}>Ramp path</text>
+        {editing && f.points.map((p, k) => (
+          <circle key={k} cx={p[0]} cy={p[1]} r="0.7" className="handle" onPointerDown={e => onDown(e, k)} />
+        ))}
+      </g>
+    )
+  }
+  if (f.w && f.h) {
+    return (
+      <g className={cls} onPointerDown={e => onDown(e)}>
+        <rect x={f.x} y={f.y} width={f.w} height={f.h} rx="0.4" className="f-area" />
+        <text x={f.x + f.w / 2} y={f.y + f.h / 2} className="f-label"
+              transform={f.h > f.w * 2 ? `rotate(-90 ${f.x + f.w / 2} ${f.y + f.h / 2})` : undefined}>{f.label}</text>
+      </g>
+    )
+  }
+  if (f.kind === 'heater') {
+    return (
+      <g className={cls} onPointerDown={e => onDown(e)}>
+        <circle cx={f.x} cy={f.y} r="0.55" className="heater" />
+        <path d={`M${f.x - 0.2} ${f.y + 0.25} q0.2 -0.25 0 -0.5 M${f.x + 0.2} ${f.y + 0.25} q0.2 -0.25 0 -0.5`} className="heater-wave" />
+        {editing && <circle cx={f.x} cy={f.y} r="1.1" className="hit" />}
+      </g>
+    )
+  }
+  if (f.kind === 'entrance') {
+    return (
+      <g className={cls} onPointerDown={e => onDown(e)}>
+        <circle cx={f.x} cy={f.y} r="0.9" className="entrance" />
+        <text x={f.x} y={f.y} className="f-label entrance-label"
+              {...entranceLabel(f)}>{f.label}</text>
+        {editing && <circle cx={f.x} cy={f.y} r="1.2" className="hit" />}
+      </g>
+    )
+  }
+  if (f.kind === 'speaker') {
+    return (
+      <g className={cls} onPointerDown={e => onDown(e)}>
+        <rect x={f.x - 0.5} y={f.y - 0.4} width="1" height="0.8" rx="0.15" className="speaker" />
+        {editing && <circle cx={f.x} cy={f.y} r="1.1" className="hit" />}
+      </g>
+    )
+  }
+  return (
+    <g className={cls} onPointerDown={e => onDown(e)}>
+      <circle cx={f.x} cy={f.y} r="0.5" className="f-area" />
+      <text x={f.x} y={f.y + 1.3} className="f-label">{f.label}</text>
+    </g>
+  )
+}
+
+/** Put an entrance label inside the tent, beside the door, so it never sits on the ramp or a wall. */
+function entranceLabel(f: Feature) {
+  const at = (dx: number, dy: number, textAnchor: 'start' | 'middle' | 'end') => ({ dx, dy, style: { textAnchor } })
+  if (f.x > 50) return at(-1.4, -1.4, 'end')
+  if (f.y > 30) return at(1.2, -1.5, 'start')
+  if (f.x < 10) return at(1.4, -1.4, 'start')
+  return at(0, 1.6, 'middle')
+}

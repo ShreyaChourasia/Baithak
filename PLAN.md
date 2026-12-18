@@ -16,19 +16,13 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 - [x] pytest: capacity, each hard rule type, infeasibility explanation, stability (+5 guests moves ≤ handful), 400-guest perf < 20 s
 - [x] CLI prints the seed plan
 
-## M2: Walking skeleton on AWS
-- [ ] Install SAM CLI + AWS CLI, configure credentials (owner)
-- [ ] `template.yaml`: HTTP API, one Lambda, DynamoDB table, S3 bucket
-- [ ] "Hello" frontend on Amplify Hosting
-- [ ] Request Bedrock Nova 2 Lite access in ap-south-1, check quota
-- [ ] `docs/deploy.md` with every console step
-
-## M3: Data in, plan out
-- [ ] CSV/Excel import with per-row errors, household grouping
-- [ ] Venue editor (place tables and features on a grid) + demo venue
-- [ ] Warmth heat map on the SVG map
-- [ ] Solver container Lambda + Step Functions "Plan" workflow; progress steps shown in UI
-- [ ] Plan → map shows seated dots
+## M3: Data in, plan out (local)
+- [x] CSV/Excel import with per-row errors, household grouping
+- [x] Venue editor (place tables and features on a grid) + demo venue
+- [x] Warmth heat map on the SVG map
+- [x] "Plan" workflow steps (validate → read rules → solve → explain → save) run locally with live progress in the UI
+- [ ] Same steps as solver container Lambda + Step Functions (moved to M2)
+- [x] Plan → map shows seated dots, table detail on click
 
 ## M4: Plain-language rules
 - [ ] Bedrock tool-use parser with strict JSON schema
@@ -41,6 +35,13 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 - [ ] RSVP change dialog → stability re-solve → diff panel ("5 added · 3 moved · 0 rules broken")
 - [ ] GSAP Flip: only affected dots glide; reduced motion = instant swap + highlight
 - [ ] Conflict card with one-click relaxations
+
+## M2: AWS deploy (moved after M5, owner's call: build locally first; deploy by Saturday)
+- [ ] Install SAM CLI + AWS CLI, configure credentials (owner)
+- [ ] `template.yaml`: HTTP API, one Lambda, DynamoDB table, S3 bucket
+- [ ] "Hello" frontend on Amplify Hosting
+- [ ] Request Bedrock Nova 2 Lite access in ap-south-1, check quota
+- [ ] `docs/deploy.md` with every console step
 
 ## M6: P1 extras
 - [ ] Guest seat finder (mobile, Hindi/English, typo-tolerant, path from entrance, event token)

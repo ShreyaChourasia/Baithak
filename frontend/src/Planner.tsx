@@ -1,0 +1,260 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { api, type Derived, type Guest, type Plan, type Run, type Venue, type WeddingEvent, type Weights } from './api'
+import VenueMap from './VenueMap'
+import './planner.css'
+
+export default function Planner({ eventId, onExit }: { eventId: string; onExit: () => void }) {
+  const [ev, setEv] = useState<WeddingEvent | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [run, setRun] = useState<Run | null>(null)
+  const [editing, setEditing] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [stale, setStale] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  useEffect(() => { api.event(eventId).then(setEv).catch(e => setLoadError(e.message)) }, [eventId])
+
+  // Poll the running plan; the server reports which workflow step it is on.
+  useEffect(() => {
+    if (run?.status !== 'running') return
+    const t = setInterval(async () => {
+      try {
+        const r = await api.run(run.id)
+        setRun(r)
+        if (r.status === 'done') { setEv(await api.event(eventId)); setStale(null) }
+      } catch (e) { setRun({ ...run, status: 'error', error: (e as Error).message }) }
+    }, 300)
+    return () => clearInterval(t)
+  }, [run, eventId])
+
+  const guests = useMemo(() => Object.fromEntries((ev?.guests ?? []).map(g => [g.id, g])), [ev?.guests])
+
+  if (loadError) return (
+    <main className="planner-msg">
+      <p className="notice notice-error" role="alert">{loadError}</p>
+      <button className="btn" onClick={onExit}>Back to start</button>
+    </main>
+  )
+  if (!ev) return <main className="planner-msg"><p className="muted">Opening the wedding…</p></main>
+
+  const plan = ev.plans.at(-1) ?? null
+  const planning = run?.status === 'running'
+
+  const startPlan = async () => {
+    setSelected(null)
+    try { setRun(await api.plan(ev.id)) } catch (e) { setRun({ id: '', step: '', status: 'error', error: (e as Error).message, plan: null }) }
+  }
+  const changeVenue = async (venue: Venue) => {
+    setEv({ ...ev, venue })
+    setSaveError(null)
+    try {
+      const r = await api.putVenue(ev.id, venue)
+      setEv(cur => cur && { ...cur, venue: r.venue, derived: r.derived })
+      if (plan) setStale('The venue changed. Plan again to use it.')
+    } catch (e) { setSaveError((e as Error).message) }
+  }
+
+  return (
+    <div className="planner">
+      <header className="topbar">
+        <button className="brand-btn" onClick={onExit} aria-label="Baithak, back to start">Baithak</button>
+        <div className="topbar-title">
+          <h2>{ev.name}</h2>
+          <span className="muted small">{ev.venue.name}</span>
+        </div>
+        <div className="topbar-actions">
+          <button className={`btn${editing ? ' btn-primary' : ''}`} aria-pressed={editing}
+                  onClick={() => { setEditing(!editing); setSelected(null) }} disabled={planning}>
+            {editing ? 'Done editing' : 'Edit venue'}
+          </button>
+        </div>
+      </header>
+
+      <main className="workspace">
+        <section className="map-wrap" aria-label="Venue map">
+          <VenueMap venue={ev.venue} derived={ev.derived} plan={plan} guests={guests} editing={editing}
+                    selectedTable={selected} onSelectTable={setSelected} onVenueChange={changeVenue} />
+          {saveError && <p className="map-toast notice notice-error" role="alert">{saveError}</p>}
+          <Legend />
+        </section>
+
+        <aside className="panel">
+          <div className="panel-scroll">
+            {selected && plan?.status === 'ok'
+              ? <TableDetail id={selected} ev={ev} plan={plan} guests={guests} derived={ev.derived} onClose={() => setSelected(null)} />
+              : <>
+                  <GuestSummary ev={ev} />
+                  <Goals ev={ev} onChange={w => { setEv({ ...ev, weights: w }); if (plan) setStale('Goals changed. Plan again to apply them.') }} />
+                  {plan && <PlanSummary plan={plan} ev={ev} />}
+                </>}
+          </div>
+          <footer className="panel-foot">
+            {planning || run?.status === 'error'
+              ? <Progress ev={ev} run={run!} onRetry={startPlan} onDismiss={() => setRun(null)} />
+              : <>
+                  {stale && <p className="small muted stale">{stale}</p>}
+                  <button className="btn btn-primary btn-lg plan-btn" onClick={startPlan} disabled={editing}>
+                    {plan ? 'Plan seating again' : 'Plan seating'}
+                  </button>
+                  {editing && <p className="small faint">Finish editing the venue to plan.</p>}
+                </>}
+          </footer>
+        </aside>
+      </main>
+    </div>
+  )
+}
+
+function GuestSummary({ ev }: { ev: WeddingEvent }) {
+  const coming = ev.guests.filter(g => g.rsvp === 'yes')
+  const waiting = ev.guests.filter(g => g.rsvp === 'pending').length
+  const families = new Set(coming.map(g => g.household)).size
+  const seats = coming.reduce((n, g) => n + g.party_size + (g.tags.includes('wheelchair') ? 1 : 0), 0)
+  const capacity = ev.venue.tables.reduce((n, t) => n + t.capacity, 0)
+  const short = seats - capacity
+  return (
+    <section className="block">
+      <h3>Guests</h3>
+      <p className="big-line"><strong>{coming.length}</strong> coming, in {families} families</p>
+      <p className="small muted">
+        {waiting} not replied yet · {seats} of {capacity} seats needed
+      </p>
+      {short > 0 && <p className="notice notice-error small" role="alert">That's {short} more seats than the venue has. Add tables in Edit venue.</p>}
+    </section>
+  )
+}
+
+const GOALS: { key: keyof Weights; label: string; min?: number; ends?: [string, string] }[] = [
+  { key: 'warmth', label: 'Elders and babies near the heaters' },
+  { key: 'quiet', label: 'Elders away from the speakers' },
+  { key: 'groups', label: 'Friends and same-language guests together' },
+  { key: 'vip_stage', label: 'Parents and grandparents near the stage' },
+  { key: 'side_mix', label: "Bride's and groom's sides", min: -10, ends: ['Keep apart', 'Mix them'] },
+]
+
+function Goals({ ev, onChange }: { ev: WeddingEvent; onChange: (w: Weights) => void }) {
+  const [w, setW] = useState(ev.weights)
+  const timer = useRef<number>(0)
+  const set = (k: keyof Weights, n: number) => {
+    const next = { ...w, [k]: n }
+    setW(next)
+    onChange(next)
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => api.putWeights(ev.id, next).catch(() => {}), 300)
+  }
+  return (
+    <section className="block">
+      <h3>What matters most</h3>
+      {GOALS.map(g => (
+        <label key={g.key} className="goal">
+          <span>{g.label}</span>
+          <input type="range" min={g.min ?? 0} max={10} step={1} value={w[g.key]}
+                 onChange={e => set(g.key, +e.target.value)}
+                 aria-valuetext={g.ends ? (w[g.key] < 0 ? g.ends[0] : w[g.key] > 0 ? g.ends[1] : 'No preference') : `${w[g.key]} of 10`} />
+          <span className="goal-ends faint">
+            <span>{g.ends?.[0] ?? 'Less'}</span><span>{g.ends ? 'No preference' : ''}</span><span>{g.ends?.[1] ?? 'More'}</span>
+          </span>
+        </label>
+      ))}
+    </section>
+  )
+}
+
+function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
+  if (plan.status !== 'ok') return (
+    <section className="block notice notice-error" role="alert">
+      <h2>No plan yet</h2>
+      <p>{plan.message}</p>
+      {plan.conflicts.map(c => <p key={c.key} className="small">· {c.text}</p>)}
+    </section>
+  )
+  const seated = Object.keys(plan.seats).length
+  const free = ev.venue.tables.filter(t => !(plan.tables[t.id]?.length)).length
+  const s = plan.scores
+  const rows: [string, string][] = [
+    ['Elders and babies at warm tables', `${s.fairness}%`],
+    ['Elders away from the speakers', `${s.quiet}%`],
+    ['Friends sitting with a friend', `${s.groups}%`],
+    ['Tables mixing both sides', `${s.side_mix}%`],
+  ]
+  return (
+    <section className="block">
+      <h3>Plan {plan.version}</h3>
+      <p className="big-line"><strong>{seated}</strong> guests seated{free ? `, ${free} tables free` : ''}</p>
+      <p className="small muted">{plan.rules_satisfied[1] > 0 && `Rules kept ${plan.rules_satisfied[0]}/${plan.rules_satisfied[1]} · `}Found in {(plan.solve_ms / 1000).toFixed(1)} s</p>
+      <dl className="scores">
+        {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+    </section>
+  )
+}
+
+function TableDetail({ id, ev, plan, guests, derived, onClose }: {
+  id: string; ev: WeddingEvent; plan: Plan; guests: Record<string, Guest>; derived: Derived; onClose: () => void
+}) {
+  const t = ev.venue.tables.find(x => x.id === id)!
+  const s = derived.tables[id]
+  const list = (plan.tables[id] ?? []).map(g => guests[g]).filter(Boolean)
+  const facts = [`Warmth ${Math.round(s.warmth)}/10${s.warm ? ', near a heater' : s.cold ? ', draughty' : ''}`]
+  if (s.accessible) facts.push('On the ramp path')
+  facts.push(s.noise > 5 ? 'Close to a speaker' : 'Away from the speakers')
+  return (
+    <section className="block table-detail">
+      <div className="td-head">
+        <h2 className="td-title">Table {t.label}</h2>
+        <button className="btn btn-quiet" onClick={onClose}>Close</button>
+      </div>
+      <p className="small muted">{facts.join(' · ')}</p>
+      {list.length === 0
+        ? <p className="muted">Nobody here in this plan.</p>
+        : <ol className="seat-list">
+            {list.map(g => (
+              <li key={g.id}>
+                <span className={`swatch side-${g.side || 'none'}`} aria-hidden="true" />
+                <span className="sl-name">{g.name}</span>
+                <span className="sl-meta faint small">
+                  {[g.relation, g.age !== null && (g.age <= 1 ? 'baby' : g.age >= 70 ? `${g.age}` : ''),
+                    g.tags.includes('wheelchair') && 'wheelchair', g.tags.includes('hearing_impaired') && 'hard of hearing']
+                    .filter(Boolean).join(' · ')}
+                </span>
+              </li>
+            ))}
+          </ol>}
+    </section>
+  )
+}
+
+function Progress({ ev, run, onRetry, onDismiss }: { ev: WeddingEvent; run: Run; onRetry: () => void; onDismiss: () => void }) {
+  if (run.status === 'error') return (
+    <div className="notice notice-error" role="alert">
+      <p>{run.error}</p>
+      <div className="row-gap">
+        <button className="btn" onClick={onRetry}>Try again</button>
+        <button className="btn btn-quiet" onClick={onDismiss}>Dismiss</button>
+      </div>
+    </div>
+  )
+  const at = ev.steps.findIndex(s => s.id === run.step)
+  return (
+    <ol className="steps" aria-live="polite" aria-label="Planning">
+      {ev.steps.map((s, i) => (
+        <li key={s.id} className={i < at ? 'done' : i === at ? 'now' : ''}>
+          <span className="step-mark" aria-hidden="true" />{s.label}
+          {i === at && <span className="sr-only"> (in progress)</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Legend() {
+  return (
+    <ul className="legend" aria-label="Map key">
+      <li><span className="lg lg-warm" />Warm, near a heater</li>
+      <li><span className="lg lg-cold" />Cold, draughty</li>
+      <li><span className="lg lg-dot side-bride" />Bride's side</li>
+      <li><span className="lg lg-dot side-groom" />Groom's side</li>
+      <li><span className="lg lg-dot lg-empty" />Empty seat</li>
+    </ul>
+  )
+}

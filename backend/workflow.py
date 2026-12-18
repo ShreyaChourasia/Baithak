@@ -1,0 +1,105 @@
+"""The "Plan" workflow: validate -> read rules -> solve -> explain -> save.
+
+Each step is a plain function on the event dict, so Step Functions can call the same code
+from Lambda later. Locally, run_plan() runs them in order and reports progress.
+"""
+from __future__ import annotations
+
+import time
+from dataclasses import asdict
+
+import solver
+from solver import Guest, Rule, Weights, venue_from_dict
+from solver.scores import warmth_at
+
+STEPS = [
+    ("validate", "Checking the guest list"),
+    ("read_rules", "Reading your rules"),
+    ("solve", "Finding warm seats"),
+    ("explain", "Explaining each seat"),
+    ("save", "Saving the plan"),
+]
+
+
+class PlanError(Exception):
+    pass
+
+
+def guests_of(event) -> list[Guest]:
+    return [Guest(**{**g, "tags": set(g.get("tags", []))}) for g in event["guests"]]
+
+
+def derived(venue_dict: dict) -> dict:
+    """Table scores and a 1 m warmth grid for the heat map: the map glows from the same numbers the solver uses."""
+    venue = venue_from_dict(venue_dict)
+    sc = solver.table_scores(venue)
+    cols, rows = int(venue.width), int(venue.height)
+    heat = [warmth_at(venue, c + 0.5, r + 0.5) for r in range(rows) for c in range(cols)]
+    zones = solver.rule_zones(venue, sc)
+    return dict(
+        tables={t: {**asdict(s), "warm": t in zones["near_heater"], "cold": t in zones["cold"]} for t, s in sc.items()},
+        adjacency={k: sorted(v) for k, v in solver.adjacency(venue).items()},
+        heat=dict(cols=cols, rows=rows, values=heat),
+    )
+
+
+def validate(event, **_):
+    confirmed = [g for g in event["guests"] if g["rsvp"] == "yes"]
+    if not confirmed:
+        raise PlanError("No confirmed guests yet. Upload a guest list or mark some guests as coming.")
+    if not event["venue"]["tables"]:
+        raise PlanError("The venue has no tables. Add tables in the venue editor.")
+    ids = {g["id"] for g in event["guests"]}
+    for r in event.get("rules", []):
+        missing = [gid for gid in r.get("guests", []) if gid not in ids]
+        if missing:
+            raise PlanError(f"A rule mentions guests who are no longer on the list ({', '.join(missing)}). "
+                            f"Edit or remove that rule.")
+
+
+def read_rules(event, **_):
+    # M4: new free-text rules are parsed here (Bedrock, else the basic parser). Until then, rules are already structured.
+    keys = set(Rule.__dataclass_fields__)
+    return [Rule(**{k: v for k, v in r.items() if k in keys}) for r in event.get("rules", []) if r.get("confirmed", True)]
+
+
+def solve_step(event, rules, stable: bool, **_):
+    previous = event["plans"][-1]["table_of"] if stable and event["plans"] and \
+        event["plans"][-1]["status"] == "ok" else None
+    return solver.solve(guests_of(event), venue_from_dict(event["venue"]), rules,
+                        Weights(**event.get("weights", {})), previous=previous, locks=event.get("locks", {}),
+                        time_limit=event.get("time_limit", 10))
+
+
+def explain(event, result, **_):
+    last = next((p for p in reversed(event["plans"]) if p["status"] == "ok"), None)
+    d = solver.diff(last["table_of"], result.table_of) if last and result.status == "ok" else None
+    if d:
+        d["rules_broken"] = result.rules_satisfied[1] - result.rules_satisfied[0]
+    return d
+
+
+def save(event, result, diff, kind, **_):
+    plan = dict(
+        version=len(event["plans"]) + 1, created_at=time.time(), kind=kind, status=result.status,
+        message=result.message, table_of=result.table_of, seats={g: list(v) for g, v in result.seats.items()},
+        tables=result.tables, reasons=result.reasons, scores=result.scores,
+        rules_satisfied=list(result.rules_satisfied), rule_status=result.rule_status,
+        conflicts=result.conflicts, solve_ms=result.solve_ms, diff=diff,
+    )
+    event["plans"].append(plan)
+    return plan
+
+
+def run_plan(event, stable=False, on_step=lambda step: None) -> dict:
+    """Runs the workflow on the event (mutating it). Returns the saved plan; raises PlanError on bad input."""
+    on_step("validate")
+    validate(event)
+    on_step("read_rules")
+    rules = read_rules(event)
+    on_step("solve")
+    result = solve_step(event, rules, stable)
+    on_step("explain")
+    d = explain(event, result)
+    on_step("save")
+    return save(event, result, d, "replan" if stable else "plan")

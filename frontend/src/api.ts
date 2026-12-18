@@ -1,0 +1,56 @@
+export type Guest = {
+  id: string; name: string; household: string; side: string; age: number | null; relation: string
+  tags: string[]; dietary: string; language: string; rsvp: string; party_size: number
+}
+export type Table = { id: string; x: number; y: number; capacity: number; label: string }
+export type Feature = { kind: string; x: number; y: number; w?: number; h?: number; label?: string; points?: number[][] | null }
+export type Venue = { name: string; width: number; height: number; ramp_reach: number; tables: Table[]; features: Feature[] }
+export type TableScore = { warmth: number; noise: number; accessible: boolean; access: number; stage_view: number; warm: boolean; cold: boolean }
+export type Derived = { tables: Record<string, TableScore>; adjacency: Record<string, string[]>; heat: { cols: number; rows: number; values: number[] } }
+export type Reason = { code: string; [k: string]: unknown }
+export type Plan = {
+  version: number; kind: string; status: 'ok' | 'conflict' | 'no_seats' | 'timeout'; message: string
+  table_of: Record<string, string>; seats: Record<string, [string, number]>; tables: Record<string, string[]>
+  reasons: Record<string, Reason[]>; scores: Record<string, number>; rules_satisfied: [number, number]
+  conflicts: { key: string; text: string; relax: { action: string; label: string }[] }[]
+  solve_ms: number; diff: { added: string[]; removed: string[]; moved: [string, string, string][]; rules_broken: number } | null
+}
+export type Weights = { warmth: number; quiet: number; groups: number; side_mix: number; vip_stage: number; keep_apart: number }
+export type WeddingEvent = {
+  id: string; token: string; name: string; guests: Guest[]; venue: Venue; rules: unknown[]; weights: Weights
+  locks: Record<string, string>; plans: Plan[]; derived: Derived; steps: { id: string; label: string }[]
+}
+export type Run = { id: string; step: string; status: 'running' | 'done' | 'error'; error: string | null; plan: Plan | null }
+export type ImportIssue = { row: number; name?: string; message: string }
+export type ImportResult = { event: WeddingEvent | null; guests: Guest[]; errors: ImportIssue[]; warnings: ImportIssue[] }
+
+async function call<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(`/api${path}`, init)
+  } catch {
+    throw new Error("Can't reach the planner server. Check that it's running and try again.")
+  }
+  const body = await res.json().catch(() => null)
+  if (!res.ok) throw new Error(body?.detail ?? `The server said ${res.status}. Try again.`)
+  return body as T
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+})
+
+export const api = {
+  demo: () => call<WeddingEvent>('/events/demo', { method: 'POST' }),
+  demoVenue: () => call<{ venue: Venue; derived: Derived }>('/demo-venue'),
+  upload: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return call<ImportResult>('/events', { method: 'POST', body: form })
+  },
+  event: (id: string) => call<WeddingEvent>(`/events/${id}`),
+  putVenue: (id: string, venue: Venue) => call<{ venue: Venue; derived: Derived }>(`/events/${id}/venue`, json('PUT', { venue })),
+  putWeights: (id: string, w: Weights) => call<Weights>(`/events/${id}/weights`, json('PUT', w)),
+  plan: (id: string, stable = false) => call<Run>(`/events/${id}/plan`, json('POST', { stable })),
+  run: (id: string) => call<Run>(`/runs/${id}`),
+}
