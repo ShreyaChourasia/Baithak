@@ -147,10 +147,10 @@ G145,Kabir Srivastava,Dinesh Srivastava family,groom,14,cousin,,,veg,Hindi,yes,1
 G146,Myra Srivastava,Dinesh Srivastava family,groom,6,cousin,,,veg,Hindi,yes,1
 G147,Ishaan Srivastava,Dinesh Srivastava family,groom,23,cousin,,,veg,Hindi,yes,1
 G148,Anika Srivastava,Dinesh Srivastava family,groom,9,cousin,,,veg,Hindi,yes,1
-G149,Dinesh Mathur,Dinesh Mathur family,bride,44,father's colleague,,,veg,Marwari,no,1
-G150,Rashmi Mathur,Dinesh Mathur family,bride,41,father's colleague,,,veg,Marwari,no,1
-G151,Riya Mathur,Dinesh Mathur family,bride,10,father's colleague,,,veg,Marwari,no,1
-G152,Pari Mathur,Dinesh Mathur family,bride,3,father's colleague,,,veg,Marwari,no,1
+G149,Dinesh Mathur,Dinesh Mathur family,bride,44,father's colleague,,,veg,Marwari,yes,1
+G150,Rashmi Mathur,Dinesh Mathur family,bride,41,father's colleague,,,veg,Marwari,yes,1
+G151,Riya Mathur,Dinesh Mathur family,bride,10,father's colleague,,,veg,Marwari,yes,1
+G152,Pari Mathur,Dinesh Mathur family,bride,3,father's colleague,,,veg,Marwari,yes,1
 G153,Harsh Bajpai,Harsh Bajpai family,groom,61,tau,,,non-veg,English,yes,1
 G154,Jyoti Bajpai,Harsh Bajpai family,groom,56,tai,,,non-veg,English,yes,1
 G155,Ayaan Bajpai,Harsh Bajpai family,groom,19,cousin,,,non-veg,English,yes,1
@@ -273,7 +273,7 @@ G271,Riya Mathur,Kunal Mathur family,bride,13,cousin,,,veg,Hindi,yes,1
 G272,Vihaan Mathur,Kunal Mathur family,bride,9,cousin,,,veg,Hindi,yes,1
 G273,Amit Bajpai,Amit Bajpai family,groom,45,family friend,,,veg,Hindi,yes,1
 G274,Usha Bajpai,Amit Bajpai family,groom,42,family friend,,,veg,Hindi,yes,1
-G275,Anil Goyal,Anil Goyal family,bride,54,family friend,,,non-veg,Hindi,no,1
+G275,Anil Goyal,Anil Goyal family,bride,54,family friend,,,non-veg,Hindi,yes,1
 G276,Deepak Dixit,Deepak Dixit family,groom,64,neighbour,,,non-veg,Awadhi,yes,1
 G277,Shalini Dixit,Deepak Dixit family,groom,61,neighbour,,,non-veg,Awadhi,yes,1
 G278,Arnav Dixit,Deepak Dixit family,groom,19,neighbour,,,non-veg,Awadhi,yes,1

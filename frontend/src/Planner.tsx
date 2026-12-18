@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type Derived, type Guest, type Plan, type Run, type Venue, type WeddingEvent, type Weights } from './api'
+import { DiffStrip, RsvpDialog } from './Rsvp'
 import Rules from './Rules'
 import VenueMap from './VenueMap'
+import Why from './Why'
 import './planner.css'
 
 export default function Planner({ eventId, onExit }: { eventId: string; onExit: () => void }) {
@@ -12,6 +14,11 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   const [selected, setSelected] = useState<string | null>(null)
   const [stale, setStale] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [why, setWhy] = useState<{ id: string; anchor: DOMRect } | null>(null)
+  const [rsvpOpen, setRsvpOpen] = useState(false)
+  const [diff, setDiff] = useState<{ label: string | null } | null>(null)
+  const [highlight, setHighlight] = useState<Set<string>>(new Set())
+  const rsvpLabel = useRef<string | null>(null)
 
   useEffect(() => { api.event(eventId).then(setEv).catch(e => setLoadError(e.message)) }, [eventId])
 
@@ -22,7 +29,13 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
       try {
         const r = await api.run(run.id)
         setRun(r)
-        if (r.status === 'done') { setEv(await api.event(eventId)); setStale(null) }
+        if (r.status === 'done') {
+          setEv(await api.event(eventId)); setStale(null)
+          if (r.plan?.kind === 'replan' && r.plan.status === 'ok' && r.plan.diff) {
+            setDiff({ label: rsvpLabel.current })
+            setHighlight(new Set([...r.plan.diff.added, ...r.plan.diff.moved.map(m => m[0])]))
+          }
+        }
       } catch (e) { setRun({ ...run, status: 'error', error: (e as Error).message }) }
     }, 300)
     return () => clearInterval(t)
@@ -38,12 +51,31 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   )
   if (!ev) return <main className="planner-msg"><p className="muted">Opening the wedding…</p></main>
 
-  const plan = ev.plans.at(-1) ?? null
+  const latest = ev.plans.at(-1) ?? null
+  const okPlans = ev.plans.filter(p => p.status === 'ok')
+  const plan = okPlans.at(-1) ?? null          // the map always shows the last plan that worked
+  const prevPlan = okPlans.at(-2) ?? null
   const planning = run?.status === 'running'
 
-  const startPlan = async () => {
-    setSelected(null)
-    try { setRun(await api.plan(ev.id)) } catch (e) { setRun({ id: '', step: '', status: 'error', error: (e as Error).message, plan: null }) }
+  const startPlan = async (stable = false) => {
+    setSelected(null); setWhy(null); setDiff(null); setHighlight(new Set())
+    if (!stable) rsvpLabel.current = null
+    try { setRun(await api.plan(ev.id, stable)) } catch (e) { setRun({ id: '', step: '', status: 'error', error: (e as Error).message, plan: null }) }
+  }
+  const applyRsvp = async (ids: string[], rsvp: 'yes' | 'no', label: string) => {
+    setRsvpOpen(false)
+    try {
+      const r = await api.rsvp(ev.id, ids, rsvp)
+      setEv({ ...ev, guests: r.guests })
+      rsvpLabel.current = label
+      await startPlan(true)
+    } catch (e) { setRun({ id: '', step: '', status: 'error', error: (e as Error).message, plan: null }) }
+  }
+  const relax = async (action: string, ruleId?: string) => {
+    if (!ruleId) return
+    const rules = action === 'make_soft' ? await api.patchRule(ev.id, ruleId, { hard: false }) : await api.deleteRule(ev.id, ruleId)
+    setEv({ ...ev, rules })
+    await startPlan()
   }
   const changeVenue = async (venue: Venue) => {
     setEv({ ...ev, venue })
@@ -64,6 +96,8 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           <span className="muted small">{guestLine(ev)}</span>
         </div>
         <div className="topbar-actions">
+          <button className="btn" onClick={() => setRsvpOpen(true)} disabled={planning || editing || !plan}
+                  title={plan ? undefined : 'Plan seating first'}>RSVP change</button>
           <button className={`btn${editing ? ' btn-primary' : ''}`} aria-pressed={editing}
                   onClick={() => { setEditing(!editing); setSelected(null) }} disabled={planning}>
             {editing ? 'Done editing' : 'Edit venue'}
@@ -73,8 +107,13 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
 
       <main className="workspace">
         <section className="map-wrap" aria-label="Venue map">
-          <VenueMap venue={ev.venue} derived={ev.derived} plan={plan} guests={guests} editing={editing}
+          <VenueMap venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing}
+                    highlight={highlight} selectedGuest={why?.id} onSelectGuest={(id, anchor) => setWhy({ id, anchor })}
                     selectedTable={selected} onSelectTable={setSelected} onVenueChange={changeVenue} />
+          {diff && plan?.diff && plan.kind === 'replan' && (
+            <DiffStrip plan={plan} label={diff.label} onHighlight={ids => setHighlight(new Set(ids))}
+                       onDone={() => { setDiff(null); setHighlight(new Set()) }} />
+          )}
           {saveError && <p className="map-toast notice notice-error" role="alert">{saveError}</p>}
           <Legend />
         </section>
@@ -82,7 +121,8 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
         <aside className="panel">
           <div className="panel-scroll">
             {selected && plan?.status === 'ok'
-              ? <TableDetail id={selected} ev={ev} plan={plan} guests={guests} derived={ev.derived} onClose={() => setSelected(null)} />
+              ? <TableDetail id={selected} ev={ev} plan={plan} guests={guests} derived={ev.derived} onClose={() => setSelected(null)}
+                             onWhy={(id, anchor) => setWhy({ id, anchor })} />
               : <>
                   <Rules ev={ev} plan={plan} onRules={rules => {
                     setEv({ ...ev, rules })
@@ -95,10 +135,11 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           </div>
           <footer className="panel-foot">
             {planning || run?.status === 'error'
-              ? <Progress ev={ev} run={run!} onRetry={startPlan} onDismiss={() => setRun(null)} />
+              ? <Progress ev={ev} run={run!} onRetry={() => startPlan()} onDismiss={() => setRun(null)} />
               : <>
+                  {latest && latest.status !== 'ok' && <ConflictCard plan={latest} onRelax={relax} />}
                   {stale && <p className="small muted stale">{stale}</p>}
-                  <button className="btn btn-primary btn-lg plan-btn" onClick={startPlan} disabled={editing}>
+                  <button className="btn btn-primary btn-lg plan-btn" onClick={() => startPlan()} disabled={editing}>
                     {plan ? 'Plan seating again' : 'Plan seating'}
                   </button>
                   {editing && <p className="small faint">Finish editing the venue to plan.</p>}
@@ -106,7 +147,35 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           </footer>
         </aside>
       </main>
+      {why && plan && guests[why.id] && (
+        <Why key={`${why.id}:${plan.version}`} eventId={ev.id} guest={guests[why.id]} plan={plan} anchor={why.anchor} onClose={() => setWhy(null)} />
+      )}
+      {rsvpOpen && <RsvpDialog guests={ev.guests} onApply={applyRsvp} onClose={() => setRsvpOpen(false)} />}
     </div>
+  )
+}
+
+function ConflictCard({ plan, onRelax }: { plan: Plan; onRelax: (action: string, ruleId?: string) => void }) {
+  return (
+    <section className="conflict" role="alert">
+      <h2>{plan.conflicts.length > 1 ? `${plan.message}:` : plan.message}</h2>
+      {plan.conflicts.length > 0 ? (
+        <ul className="conflict-list">
+          {plan.conflicts.map(c => (
+            <li key={c.key}>
+              <p>{c.text}</p>
+              <div className="row-gap">
+                {c.relax.filter(x => x.action !== 'unlock').map(x => (
+                  <button key={x.action} className="btn btn-xs" onClick={() => onRelax(x.action, c.key)}>{x.label}</button>
+                ))}
+                {c.relax.length === 0 && <span className="small conflict-fixed">This one can't be relaxed.</span>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="small">The map still shows your last plan that worked.</p>}
+      <p className="small conflict-foot">Pick one fix and the plan runs again. Your last plan stays on the map until then.</p>
+    </section>
   )
 }
 
@@ -189,8 +258,9 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
   )
 }
 
-function TableDetail({ id, ev, plan, guests, derived, onClose }: {
+function TableDetail({ id, ev, plan, guests, derived, onClose, onWhy }: {
   id: string; ev: WeddingEvent; plan: Plan; guests: Record<string, Guest>; derived: Derived; onClose: () => void
+  onWhy: (id: string, anchor: DOMRect) => void
 }) {
   const t = ev.venue.tables.find(x => x.id === id)!
   const s = derived.tables[id]
@@ -209,7 +279,8 @@ function TableDetail({ id, ev, plan, guests, derived, onClose }: {
         ? <p className="muted">Nobody here in this plan.</p>
         : <ol className="seat-list">
             {list.map(g => (
-              <li key={g.id}>
+              <li key={g.id}><button className="sl-row" onClick={e => onWhy(g.id, e.currentTarget.getBoundingClientRect())}
+                                     aria-label={`${g.name}: why here?`}>
                 <span className={`swatch side-${g.side || 'none'}`} aria-hidden="true" />
                 <span className="sl-name">{g.name}</span>
                 <span className="sl-meta faint small">
@@ -217,7 +288,7 @@ function TableDetail({ id, ev, plan, guests, derived, onClose }: {
                     g.tags.includes('wheelchair') && 'wheelchair', g.tags.includes('hearing_impaired') && 'hard of hearing']
                     .filter(Boolean).join(' · ')}
                 </span>
-              </li>
+              </button></li>
             ))}
           </ol>}
     </section>

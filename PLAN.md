@@ -31,10 +31,10 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 - [x] Fallback pattern parser + "AI offline" badge
 
 ## M5: The signature moment
-- [ ] "Why here?" popover (deterministic reasons, optional Bedrock rephrase)
-- [ ] RSVP change dialog → stability re-solve → diff panel ("5 added · 3 moved · 0 rules broken")
-- [ ] GSAP Flip: only affected dots glide; reduced motion = instant swap + highlight
-- [ ] Conflict card with one-click relaxations
+- [x] "Why here?" popover (deterministic reasons; Bedrock rephrase guarded: no new numbers, else no line)
+- [x] RSVP change dialog → stability re-solve → diff strip ("5 added · 3 moved · 0 rules broken"), numbers highlight dots
+- [x] GSAP: only moved dots glide along arcs with a trail, newcomers pop in; reduced motion = instant swap + highlight rings
+- [x] Conflict card with one-click relaxations (names the smallest clashing set)
 
 ## M2: AWS deploy (moved after M5, owner's call: build locally first; deploy by Saturday)
 - [ ] Install SAM CLI + AWS CLI, configure credentials (owner)

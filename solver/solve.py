@@ -376,5 +376,6 @@ def _explain_conflict(m: cp_model.CpModel, lits, assumptions: dict[int, Assumpti
     conflicts = [dict(key=a.key, text=a.text, relax=a.relax)
                  for a in (assumptions[l.Index()] for l in core_lits)]
     n = len(conflicts)
-    head = "This rule can't be met" if n == 1 else f"These {n} rules can't all be true together"
+    head = "This rule can't be met" if n == 1 else "These 2 rules can't both be true" if n == 2 else \
+        f"These {n} rules can't all be true together"
     return Result("conflict", conflicts=conflicts, message=head)

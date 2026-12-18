@@ -214,3 +214,33 @@ def delete_rule(event_id: str, rule_id: str):
     ev["rules"] = [r for r in ev["rules"] if r["id"] != rule_id]
     store(ev)
     return rule_texts(ev)
+
+
+class RsvpIn(BaseModel):
+    guest_ids: list[str]
+    rsvp: str
+
+
+@app.post("/api/events/{event_id}/rsvp")
+def change_rsvp(event_id: str, body: RsvpIn):
+    """The 6 PM moment: some guests confirm or cancel. The client then asks for a stable re-plan."""
+    if body.rsvp not in ("yes", "no", "pending"):
+        raise HTTPException(400, "RSVP must be yes, no or pending.")
+    ev = load(event_id)
+    ids = set(body.guest_ids)
+    changed = [g for g in ev["guests"] if g["id"] in ids and g["rsvp"] != body.rsvp]
+    for g in changed:
+        g["rsvp"] = body.rsvp
+    store(ev)
+    return dict(changed=len(changed), guests=public(ev)["guests"])
+
+
+@app.get("/api/events/{event_id}/why/{guest_id}")
+def why_here(event_id: str, guest_id: str):
+    ev = load(event_id)
+    plan = next((p for p in reversed(ev["plans"]) if p["status"] == "ok"), None)
+    if not plan or guest_id not in plan["reasons"]:
+        raise HTTPException(404, "This guest isn't seated in the current plan.")
+    g = next(g for g in ev["guests"] if g["id"] == guest_id)
+    facts = [r["text"] for r in plan["reasons"][guest_id]]
+    return dict(line=rule_reader.rephrase(g["name"], facts))

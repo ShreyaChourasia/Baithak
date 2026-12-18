@@ -120,18 +120,42 @@ class AIUnavailable(Exception):
     pass
 
 
+def bedrock_client():
+    import boto3
+    session = boto3.Session()
+    if os.environ.get("BEDROCK_DISABLED") or session.get_credentials() is None:
+        raise AIUnavailable("no AWS credentials")
+    from botocore.config import Config
+    return session.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "ap-south-1"),
+                          config=Config(connect_timeout=3, read_timeout=8, retries={"max_attempts": 1}))
+
+
+def rephrase(name: str, facts: list[str], client=None) -> str | None:
+    """One warm sentence from the reason facts. Only rewording: any number not in the facts voids it."""
+    model = os.environ.get("BEDROCK_MODEL_ID", "global.amazon.nova-2-lite-v1:0")
+    try:
+        client = client or bedrock_client()
+        resp = client.converse(
+            modelId=model,
+            system=[{"text": "Rewrite the facts as one short, warm sentence for a wedding planner. Use only these facts. "
+                             "Add nothing: no new reasons, names, numbers or feelings."}],
+            messages=[{"role": "user", "content": [{"text": f"Guest: {name}\nFacts:\n" + "\n".join(f"- {f}" for f in facts)}]}],
+            inferenceConfig={"temperature": 0, "maxTokens": 120},
+        )
+        line = " ".join(c.get("text", "") for c in resp["output"]["message"]["content"]).strip()
+    except Exception:
+        return None
+    allowed = set(re.findall(r"\d+", " ".join(facts)))
+    if not line or len(line) > 240 or not set(re.findall(r"\d+", line)) <= allowed:
+        return None
+    return line
+
+
 def bedrock_parse(text: str, client=None) -> dict:
     """Nova 2 Lite via the Converse API with tool use. Raises AIUnavailable on any problem."""
     model = os.environ.get("BEDROCK_MODEL_ID", "global.amazon.nova-2-lite-v1:0")
     try:
-        if client is None:
-            import boto3
-            session = boto3.Session()
-            if os.environ.get("BEDROCK_DISABLED") or session.get_credentials() is None:
-                raise AIUnavailable("no AWS credentials")
-            from botocore.config import Config
-            client = session.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "ap-south-1"),
-                                    config=Config(connect_timeout=3, read_timeout=8, retries={"max_attempts": 1}))
+        client = client or bedrock_client()
         resp = client.converse(
             modelId=model, system=[{"text": SYSTEM}],
             messages=[{"role": "user", "content": [{"text": text}]}],
@@ -307,4 +331,12 @@ if __name__ == "__main__":  # self-check against the seed wedding
         def converse(self, **kw):
             return {"output": {"message": {"content": [{"toolUse": {"input": {"type": "delete_everyone"}}}]}}}
     assert parse(ev, "Dadi heater ke paas", client=Broken())["ai"] is False
+    class Says:
+        def __init__(self, line): self.line = line
+        def converse(self, **kw):
+            return {"output": {"message": {"content": [{"text": self.line}]}}}
+    facts = ["Table 3, warmth 8/10", "Warm table (8/10) because they are 84 years old"]
+    assert rephrase("Dadi", facts, Says("Dadi, 84, sits warm at Table 3.")) == "Dadi, 84, sits warm at Table 3."
+    assert rephrase("Dadi", facts, Says("Dadi sits at Table 5, 2 steps from the heater.")) is None  # invented numbers
+    assert rephrase("Dadi", facts) is None  # no AWS: no line, never a made-up one
     print("rules ok")

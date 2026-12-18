@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react'
+import { gsap } from 'gsap'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Derived, Feature, Guest, Plan, Table, Venue } from './api'
 
 const SEAT_R = 1.55   // metres from table centre to seat
@@ -9,6 +10,10 @@ type Props = {
   venue: Venue
   derived: Derived
   plan?: Plan | null
+  prevPlan?: Plan | null           // the plan before a re-plan: where moved guests glide from
+  highlight?: Set<string>
+  selectedGuest?: string | null
+  onSelectGuest?: (id: string, anchor: DOMRect) => void
   guests?: Record<string, Guest>
   editing?: boolean
   dim?: boolean
@@ -62,8 +67,11 @@ function heatImages(heat: Derived['heat']) {
   return { warm: warm.big.toDataURL(), cold: cold.big.toDataURL() }
 }
 
-export default function VenueMap({ venue, derived, plan, guests, editing, dim, selectedTable, onSelectTable, onVenueChange }: Props) {
+export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange }: Props) {
   const svg = useRef<SVGSVGElement>(null)
+  const dotLayer = useRef<SVGGElement>(null)
+  const trailLayer = useRef<SVGGElement>(null)
+  const shown = useRef(plan?.version)
   const [draft, setDraft] = useState<Venue | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [sel, setSel] = useState<Sel>(null)
@@ -128,7 +136,7 @@ export default function VenueMap({ venue, derived, plan, guests, editing, dim, s
     onVenueChange?.(next)
   }
 
-  const tablesById = Object.fromEntries(v.tables.map(t => [t.id, t]))
+  const tablesById = useMemo(() => Object.fromEntries(v.tables.map(t => [t.id, t])), [v.tables])
   const showDots = plan?.status === 'ok' && guests && !editing
   const span = (g: Guest) => g.party_size + (g.tags.includes('wheelchair') ? 1 : 0)
   const dots: { key: string; x: number; y: number; g: Guest; ghost: boolean }[] = []
@@ -144,6 +152,51 @@ export default function VenueMap({ venue, derived, plan, guests, editing, dim, s
       }
     }
   }
+
+  // The 6 PM moment: after a re-plan, only moved guests glide (lead), then newcomers appear (support).
+  // Everyone else stays perfectly still. Reduced motion: instant swap, the highlight ring does the telling.
+  useLayoutEffect(() => {
+    if (!plan || plan.version === shown.current) return
+    shown.current = plan.version
+    if (plan.kind !== 'replan' || !plan.diff || !prevPlan || !dotLayer.current) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const moved = new Set(plan.diff.moved.map(m => m[0]))
+    const added = new Set(plan.diff.added)
+    const tl = gsap.timeline()
+    let mi = 0, ai = 0
+    const lead = (i: number) => 0.18 * Math.log1p(i * 1.6)   // shrinking gaps: a wave, not a metronome
+    dotLayer.current.querySelectorAll<SVGCircleElement>('circle[data-key]').forEach(el => {
+      const [gid, k] = el.dataset.key!.split('+')
+      const old = prevPlan.seats[gid]
+      if (moved.has(gid) && old && tablesById[old[0]]) {
+        const [x0, y0] = seatXY(tablesById[old[0]], old[1] + (+k || 0))
+        const x1 = +el.getAttribute('cx')!, y1 = +el.getAttribute('cy')!
+        const bend = 0.22 * Math.hypot(x1 - x0, y1 - y0)
+        const len = Math.hypot(x1 - x0, y1 - y0) || 1
+        const cx = (x0 + x1) / 2 - ((y1 - y0) / len) * bend, cy = (y0 + y1) / 2 + ((x1 - x0) / len) * bend
+        const at = (t: number) => [(1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1]
+        el.setAttribute('cx', String(x0)); el.setAttribute('cy', String(y0))
+        const delay = lead(mi++)
+        if (!k && trailLayer.current) {
+          const trail = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+          trail.setAttribute('d', `M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`)
+          trail.setAttribute('class', 'trail')
+          trailLayer.current.appendChild(trail)
+          const L = trail.getTotalLength()
+          tl.fromTo(trail, { strokeDasharray: L, strokeDashoffset: L, opacity: 0.9 },
+            { strokeDashoffset: 0, duration: 0.85, ease: 'power3.inOut' }, delay)
+            .to(trail, { opacity: 0, duration: 0.6, ease: 'power1.out', onComplete: () => trail.remove() }, delay + 0.85)
+        }
+        const o = { t: 0 }
+        tl.to(o, { t: 1, duration: 0.85, ease: 'power3.inOut', onUpdate: () => {
+          const [x, y] = at(o.t); el.setAttribute('cx', String(x)); el.setAttribute('cy', String(y))
+        } }, delay)
+      } else if (added.has(gid)) {
+        tl.from(el, { attr: { r: 0 }, duration: 0.45, ease: 'back.out(2.2)' }, 0.75 + lead(ai++) * 0.5)
+      }
+    })
+    return () => { tl.progress(1).kill() }   // interrupted (new plan, unmount): jump to the end state
+  }, [plan, prevPlan, tablesById])
 
   return (
     <div className={`map${editing ? ' map-editing' : ''}${dim ? ' map-dim' : ''}`}>
@@ -197,10 +250,12 @@ export default function VenueMap({ venue, derived, plan, guests, editing, dim, s
           )
         })}
 
-        <g className="dots">
+        <g ref={trailLayer} className="trails" />
+        <g ref={dotLayer} className="dots">
           {dots.map(d => (
-            <circle key={d.key} data-guest={d.ghost ? undefined : d.g.id} cx={d.x} cy={d.y} r={DOT_R}
-                    className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}`}>
+            <circle key={d.key} data-key={d.key} cx={d.x} cy={d.y} r={DOT_R}
+                    className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}`}
+                    onClick={e => { e.stopPropagation(); onSelectGuest?.(d.g.id, (e.target as Element).getBoundingClientRect()) }}>
               {!d.ghost && <title>{d.g.name}{d.g.relation ? `, ${d.g.relation}` : ''}</title>}
             </circle>
           ))}

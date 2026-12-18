@@ -64,8 +64,8 @@ def read_rules(event, **_):
 
 
 def solve_step(event, rules, stable: bool, **_):
-    previous = event["plans"][-1]["table_of"] if stable and event["plans"] and \
-        event["plans"][-1]["status"] == "ok" else None
+    last_ok = next((p for p in reversed(event["plans"]) if p["status"] == "ok"), None)
+    previous = last_ok["table_of"] if stable and last_ok else None
     return solver.solve(guests_of(event), venue_from_dict(event["venue"]), rules,
                         Weights(**event.get("weights", {})), previous=previous, locks=event.get("locks", {}),
                         time_limit=event.get("time_limit", 10))
@@ -83,7 +83,8 @@ def save(event, result, diff, kind, **_):
     plan = dict(
         version=len(event["plans"]) + 1, created_at=time.time(), kind=kind, status=result.status,
         message=result.message, table_of=result.table_of, seats={g: list(v) for g, v in result.seats.items()},
-        tables=result.tables, reasons=result.reasons, scores=result.scores,
+        tables=result.tables, scores=result.scores,
+        reasons={g: [{**r, "text": solver.reason_text(r)} for r in rs] for g, rs in result.reasons.items()},
         rules_satisfied=list(result.rules_satisfied), rule_status=result.rule_status,
         conflicts=result.conflicts, solve_ms=result.solve_ms, diff=diff,
     )

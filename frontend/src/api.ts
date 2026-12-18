@@ -62,6 +62,8 @@ export const api = {
   addRule: (id: string, draft: Draft) => call<SavedRule[]>(`/events/${id}/rules`, json('POST', { draft })),
   patchRule: (id: string, rid: string, patch: Partial<SavedRule>) => call<SavedRule[]>(`/events/${id}/rules/${rid}`, json('PATCH', patch)),
   deleteRule: (id: string, rid: string) => call<SavedRule[]>(`/events/${id}/rules/${rid}`, { method: 'DELETE' }),
+  rsvp: (id: string, guest_ids: string[], rsvp: string) => call<{ changed: number; guests: Guest[] }>(`/events/${id}/rsvp`, json('POST', { guest_ids, rsvp })),
+  why: (id: string, gid: string) => call<{ line: string | null }>(`/events/${id}/why/${gid}`),
   plan: (id: string, stable = false) => call<Run>(`/events/${id}/plan`, json('POST', { stable })),
   run: (id: string) => call<Run>(`/runs/${id}`),
 }

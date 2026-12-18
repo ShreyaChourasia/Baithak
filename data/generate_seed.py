@@ -197,13 +197,17 @@ def seats(h):
     return sum((m[4] if len(m) > 4 else 1) + ("wheelchair" in m[3]) for m in h["members"])
 
 
-# A nearly full tent (~2% free), so a late family of 5 really forces a few moves.
-SEAT_BUDGET = 392
-for h in reversed(households):
-    if sum(seats(x) for x in households if x["rsvp"] == "yes") <= SEAT_BUDGET:
+# A nearly full tent (98%), so a late family of 5 really forces a few moves.
+SEAT_BUDGET = 393
+confirmed = lambda: sum(seats(x) for x in households if x["rsvp"] == "yes")
+for h in reversed(households):          # too many coming: decline from the end
+    if confirmed() <= SEAT_BUDGET:
         break
     if not h["special"] and h["rsvp"] == "yes":
         h["rsvp"] = "no"
+for h in households:                    # too few: some who declined are coming after all
+    if not h["special"] and h["rsvp"] == "no" and confirmed() + seats(h) <= SEAT_BUDGET:
+        h["rsvp"] = "yes"
 
 # Unique household names
 seen: dict[str, int] = {}
