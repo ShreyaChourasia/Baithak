@@ -1,0 +1,39 @@
+[
+  {
+    "id": "R1",
+    "type": "keep_apart",
+    "guests": [
+      "G005",
+      "G047"
+    ],
+    "hard": true,
+    "strict": true,
+    "source_text": "Sharma chacha aur Verma mama ko alag rakhna"
+  },
+  {
+    "id": "R2",
+    "type": "near_heater",
+    "guests": [
+      "G004"
+    ],
+    "hard": true,
+    "source_text": "Dadi heater ke paas"
+  },
+  {
+    "id": "R3",
+    "type": "keep_together",
+    "guests": [
+      "G071",
+      "G072",
+      "G073",
+      "G074",
+      "G075",
+      "G076",
+      "G077",
+      "G078",
+      "G079"
+    ],
+    "hard": true,
+    "source_text": "keep all the college friends together"
+  }
+]

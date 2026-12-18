@@ -5,16 +5,16 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 ## M0: Plans (now)
 - [x] Install `premium-web-design` skill into `.claude/skills/`
 - [x] `CLAUDE.md`, `PLAN.md`, `docs/design-plan.md`
-- [ ] Owner OK on plans
+- [x] Owner OK on plans
 
 ## M1: Solver first
-- [ ] `data/generate_seed.py` → `seed_wedding.csv` (~400 guests, ~120 households, 12 elders 75+, 6 infants, 3 wheelchair, 2 hearing-impaired, feud Rakesh Sharma / Vinod Verma) and `seed_venue.json` (40×10 tables, 4 heaters, 2 entrances, stage + 2 speakers, buffet, ramp)
-- [ ] Table scores: warmth, noise, accessibility, stage view, adjacency
-- [ ] CP-SAT model: hard constraints with assumption literals, soft goals, stability term, household split across adjacent tables
-- [ ] Seat order inside tables; reason codes; soft-goal scores; "rules satisfied X/Y"
-- [ ] Infeasibility → smallest conflicting rule set in plain language
-- [ ] pytest: capacity, each hard rule type, infeasibility explanation, stability (+5 guests moves ≤ handful), 400-guest perf < 20 s
-- [ ] CLI prints the seed plan
+- [x] `data/generate_seed.py` → `seed_wedding.csv` (~400 guests, ~120 households, 12 elders 75+, 6 infants, 3 wheelchair, 2 hearing-impaired, feud Rakesh Sharma / Vinod Verma) and `seed_venue.json` (40×10 tables, 4 heaters, 2 entrances, stage + 2 speakers, buffet, ramp)
+- [x] Table scores: warmth, noise, accessibility, stage view, adjacency
+- [x] CP-SAT model: hard constraints with assumption literals, soft goals, stability term, household split across adjacent tables
+- [x] Seat order inside tables; reason codes; soft-goal scores; "rules satisfied X/Y"
+- [x] Infeasibility → smallest conflicting rule set in plain language
+- [x] pytest: capacity, each hard rule type, infeasibility explanation, stability (+5 guests moves ≤ handful), 400-guest perf < 20 s
+- [x] CLI prints the seed plan
 
 ## M2: Walking skeleton on AWS
 - [ ] Install SAM CLI + AWS CLI, configure credentials (owner)

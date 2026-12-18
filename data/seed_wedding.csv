@@ -1,0 +1,422 @@
+guest_id,name,household,side,age,relation,phone,tags,dietary,language,rsvp,party_size
+G001,Suresh Sharma,Suresh Sharma family,bride,56,father of the bride,,vip,veg,Marwari,yes,1
+G002,Kavita Sharma,Suresh Sharma family,bride,52,mother of the bride,,vip,veg,Marwari,yes,1
+G003,Rohan Sharma,Suresh Sharma family,bride,27,brother of the bride,,vip,veg,Marwari,yes,1
+G004,Kamla Devi Sharma,Suresh Sharma family,bride,84,dadi,,vip,veg,Marwari,yes,1
+G005,Rakesh Sharma,Rakesh Sharma family,bride,52,chacha,,,veg,Marwari,yes,1
+G006,Sunita Sharma,Rakesh Sharma family,bride,49,chachi,,,veg,Marwari,yes,1
+G007,Mayank Sharma,Rakesh Sharma family,bride,24,cousin,,,veg,Marwari,yes,1
+G008,Riya Sharma,Rakesh Sharma family,bride,19,cousin,,,veg,Marwari,yes,1
+G009,Ramesh Agarwal,Ramesh Agarwal family,bride,88,nana,,vip;hearing_impaired,veg,Marwari,yes,1
+G010,Shanti Agarwal,Ramesh Agarwal family,bride,81,nani,,vip,veg,Marwari,yes,1
+G011,Pawan Agarwal,Pawan Agarwal joint family,bride,58,mama,,,veg,Marwari,yes,1
+G012,Lata Agarwal,Pawan Agarwal joint family,bride,54,mami,,,veg,Marwari,yes,1
+G013,Girish Agarwal,Pawan Agarwal joint family,bride,55,mama,,,veg,Marwari,yes,1
+G014,Hema Agarwal,Pawan Agarwal joint family,bride,51,mami,,,veg,Marwari,yes,1
+G015,Nikhil Agarwal,Pawan Agarwal joint family,bride,31,cousin,,,veg,Marwari,yes,1
+G016,Shruti Agarwal,Pawan Agarwal joint family,bride,29,cousin's wife,,,veg,Marwari,yes,1
+G017,Aadhya Agarwal,Pawan Agarwal joint family,bride,1,cousin's daughter,,,veg,Marwari,yes,1
+G018,Tanmay Agarwal,Pawan Agarwal joint family,bride,26,cousin,,,veg,Marwari,yes,1
+G019,Ishita Agarwal,Pawan Agarwal joint family,bride,23,cousin,,,veg,Marwari,yes,1
+G020,Pari Agarwal,Pawan Agarwal joint family,bride,6,cousin's daughter,,,veg,Marwari,yes,1
+G021,Krish Agarwal,Pawan Agarwal joint family,bride,9,cousin's son,,,veg,Marwari,yes,1
+G022,Vaibhav Agarwal,Pawan Agarwal joint family,bride,34,cousin,,,veg,Marwari,yes,1
+G023,Monika Agarwal,Pawan Agarwal joint family,bride,32,cousin's wife,,,veg,Marwari,yes,1
+G024,Bhanwar Lal Jain,Bhanwar Lal Jain family,bride,77,neighbour,,wheelchair,jain,Marwari,yes,1
+G025,Sushila Jain,Bhanwar Lal Jain family,bride,72,neighbour,,,jain,Marwari,yes,1
+G026,Gita Devi Mathur,Gita Devi Mathur family,bride,79,bua dadi,,,veg,Hindi,yes,1
+G027,Alok Mathur,Gita Devi Mathur family,bride,50,fufa,,,veg,Hindi,yes,1
+G028,Seema Mathur,Gita Devi Mathur family,bride,47,bua,,,veg,Hindi,yes,1
+G029,Mohini Khandelwal,Mohini Khandelwal family,bride,76,family elder,,unwell,veg,Hindi,yes,1
+G030,Dinesh Khandelwal,Mohini Khandelwal family,bride,48,mausa,,,veg,Hindi,yes,1
+G031,Rekha Khandelwal,Mohini Khandelwal family,bride,45,mausi,,,veg,Hindi,yes,1
+G032,Anika Khandelwal,Mohini Khandelwal family,bride,14,cousin,,,veg,Hindi,yes,1
+G033,Neha Joshi,Neha Joshi family,bride,30,cousin,,,veg,Hindi,yes,1
+G034,Varun Joshi,Neha Joshi family,bride,33,cousin's husband,,,veg,Hindi,yes,1
+G035,Myra Joshi,Neha Joshi family,bride,0,cousin's daughter,,,veg,Hindi,yes,1
+G036,Ankit Gupta,Ankit Gupta family,bride,32,cousin,,,non-veg,Hindi,yes,1
+G037,Pallavi Gupta,Ankit Gupta family,bride,29,cousin's wife,,,non-veg,Hindi,yes,1
+G038,Vihaan Gupta,Ankit Gupta family,bride,1,cousin's son,,,non-veg,Hindi,yes,1
+G039,Saanvi Gupta,Ankit Gupta family,bride,4,cousin's daughter,,,non-veg,Hindi,yes,1
+G040,Meera Bansal,Meera Bansal family,bride,28,cousin,,,veg,English,yes,1
+G041,Harsh Bansal,Meera Bansal family,bride,31,cousin's husband,,,veg,English,yes,1
+G042,Avni Bansal,Meera Bansal family,bride,0,cousin's daughter,,,veg,English,yes,1
+G043,Alok Verma,Alok Verma family,groom,58,father of the groom,,vip,non-veg,Hindi,yes,1
+G044,Meena Verma,Alok Verma family,groom,54,mother of the groom,,vip,non-veg,Hindi,yes,1
+G045,Shiv Narayan Verma,Alok Verma family,groom,90,dadaji,,vip;wheelchair,non-veg,Hindi,yes,1
+G046,Savitri Verma,Alok Verma family,groom,83,dadi,,vip,non-veg,Hindi,yes,1
+G047,Vinod Verma,Vinod Verma family,groom,55,mama,,,non-veg,Awadhi,yes,1
+G048,Asha Verma,Vinod Verma family,groom,51,mami,,,non-veg,Awadhi,yes,1
+G049,Kunal Verma,Vinod Verma family,groom,25,cousin,,,non-veg,Awadhi,yes,1
+G050,Ram Prakash Srivastava,Ram Prakash Srivastava family,groom,86,nana,,vip;hearing_impaired,veg,Awadhi,yes,1
+G051,Kaushalya Srivastava,Ram Prakash Srivastava family,groom,78,nani,,vip,veg,Awadhi,yes,1
+G052,Manoj Srivastava,Ram Prakash Srivastava family,groom,52,mama,,,veg,Awadhi,yes,1
+G053,Hari Shankar Tandon,Hari Shankar Tandon family,groom,80,family elder,,,non-veg,Hindi,yes,1
+G054,Sanjay Tandon,Hari Shankar Tandon family,groom,50,chacha,,,non-veg,Hindi,yes,1
+G055,Neelam Tandon,Hari Shankar Tandon family,groom,47,chachi,,,non-veg,Hindi,yes,1
+G056,Pushpa Rastogi,Pushpa Rastogi family,groom,75,bua dadi,,,veg,Awadhi,yes,1
+G057,Vivek Rastogi,Pushpa Rastogi family,groom,45,fufa,,,veg,Awadhi,yes,1
+G058,Shweta Rastogi,Pushpa Rastogi family,groom,42,bua,,,veg,Awadhi,yes,1
+G059,Dhruv Rastogi,Pushpa Rastogi family,groom,12,cousin,,,veg,Awadhi,yes,1
+G060,Aditya Mishra,Aditya Mishra family,groom,34,cousin,,wheelchair,non-veg,Hindi,yes,1
+G061,Divya Mishra,Aditya Mishra family,groom,32,cousin's wife,,,non-veg,Hindi,yes,1
+G062,Ayaan Mishra,Aditya Mishra family,groom,1,cousin's son,,,non-veg,Hindi,yes,1
+G063,Saurabh Shukla,Saurabh Shukla family,groom,29,cousin,,,veg,Hindi,yes,1
+G064,Tanvi Shukla,Saurabh Shukla family,groom,27,cousin's wife,,,veg,Hindi,yes,1
+G065,Kiara Shukla,Saurabh Shukla family,groom,0,cousin's daughter,,,veg,Hindi,yes,1
+G066,Sanjay Kapoor,Sanjay Kapoor family,groom,55,family friend,,,non-veg,Hindi,pending,1
+G067,Ritu Kapoor,Sanjay Kapoor family,groom,52,family friend,,,non-veg,Hindi,pending,1
+G068,Kabir Kapoor,Sanjay Kapoor family,groom,26,family friend,,,non-veg,Hindi,pending,1
+G069,Tara Kapoor,Sanjay Kapoor family,groom,22,family friend,,,non-veg,Hindi,pending,1
+G070,Dolly Kapoor,Sanjay Kapoor family,groom,72,family friend,,,non-veg,Hindi,pending,1
+G071,Harsh Patel,Harsh Patel (college friend),bride,26,college friend,,group:bride-college,veg,English,yes,1
+G072,Preeti Patel,Preeti Patel (college friend),bride,31,college friend,,group:bride-college,non-veg,English,yes,1
+G073,Manju Menon,Manju Menon (college friend),bride,28,college friend,,group:bride-college,veg,English,yes,1
+G074,Seema Banerjee,Seema Banerjee (college friend),bride,26,college friend,,group:bride-college,non-veg,English,yes,1
+G075,Rohit Nair,Rohit Nair (college friend),bride,32,college friend,,group:bride-college,non-veg,English,yes,1
+G076,Ashok D'Souza,Ashok D'Souza (college friend),bride,30,college friend,,group:bride-college,non-veg,English,yes,1
+G077,Geeta Nair,Geeta Nair (college friend),bride,26,college friend,,group:bride-college,non-veg,English,yes,1
+G078,Kunal Banerjee,Kunal Banerjee (college friend),bride,29,college friend,,group:bride-college,non-veg,English,yes,1
+G079,Dinesh Ahmed,Dinesh Ahmed (college friend),bride,29,college friend,,group:bride-college,veg,English,yes,1
+G080,Pallavi D'Souza,Pallavi D'Souza (college friend),groom,32,college friend,,group:groom-college,non-veg,English,yes,1
+G081,Rohit Chatterjee,Rohit Chatterjee (college friend),groom,32,college friend,,group:groom-college,veg,English,yes,1
+G082,Tarun Gill,Tarun Gill (college friend),groom,32,college friend,,group:groom-college,non-veg,English,yes,1
+G083,Ritu Bose,Ritu Bose (college friend),groom,31,college friend,,group:groom-college,non-veg,English,yes,1
+G084,Sapna Iyer,Sapna Iyer (college friend),groom,28,college friend,,group:groom-college,veg,English,yes,1
+G085,Isha Patel,Isha Patel (college friend),groom,26,college friend,,group:groom-college,non-veg,English,yes,1
+G086,Ankit Kulkarni,Ankit Kulkarni (college friend),groom,28,college friend,,group:groom-college,veg,English,yes,1
+G087,Nidhi Nair,Nidhi Nair (office colleague),groom,41,office colleague,,group:groom-office,non-veg,English,yes,2
+G088,Divya Banerjee,Divya Banerjee (office colleague),groom,43,office colleague,,group:groom-office,non-veg,English,yes,2
+G089,Swati Khan,Swati Khan (office colleague),groom,32,office colleague,,group:groom-office,non-veg,English,yes,1
+G090,Sunita Iyer,Sunita Iyer (office colleague),groom,30,office colleague,,group:groom-office,non-veg,English,yes,1
+G091,Jyoti Menon,Jyoti Menon (office colleague),groom,37,office colleague,,group:groom-office,veg,English,yes,1
+G092,Ankit Menon,Ankit Menon (office colleague),groom,42,office colleague,,group:groom-office,non-veg,English,yes,1
+G093,Usha Nair,Usha Nair (office colleague),groom,27,office colleague,,group:groom-office,non-veg,English,yes,1
+G094,Ajay Gill,Ajay Gill (office colleague),groom,29,office colleague,,group:groom-office,non-veg,English,yes,1
+G095,Sapna Patel,Sapna Patel (office colleague),groom,34,office colleague,,group:groom-office,non-veg,English,yes,1
+G096,Pooja Khan,Pooja Khan (office colleague),bride,41,office colleague,,group:bride-office,veg,English,yes,1
+G097,Kiran Menon,Kiran Menon (office colleague),bride,37,office colleague,,group:bride-office,veg,English,yes,1
+G098,Abhishek Khan,Abhishek Khan (office colleague),bride,30,office colleague,,group:bride-office,non-veg,English,yes,1
+G099,Rekha Iyer,Rekha Iyer (office colleague),bride,40,office colleague,,group:bride-office,veg,English,yes,1
+G100,Neha Kaur,Neha Kaur (office colleague),bride,29,office colleague,,group:bride-office,veg,English,yes,1
+G101,Ritu Nair,Ritu Nair (office colleague),bride,37,office colleague,,group:bride-office,veg,English,yes,1
+G102,Ravi Sharma,Ravi Sharma family,bride,58,fufa,,,non-veg,Marwari,yes,1
+G103,Vandana Sharma,Ravi Sharma family,bride,53,bua,,,non-veg,Marwari,yes,1
+G104,Riya Sharma,Ravi Sharma family,bride,9,cousin,,,non-veg,Marwari,yes,1
+G105,Atharv Sharma,Ravi Sharma family,bride,24,cousin,,,non-veg,Marwari,yes,1
+G106,Reyansh Sharma,Ravi Sharma family,bride,6,cousin,,,non-veg,Marwari,yes,1
+G107,Tarun Awasthi,Tarun Awasthi family,groom,56,tau,,,veg,Hindi,yes,1
+G108,Sunita Awasthi,Tarun Awasthi family,groom,54,tai,,,veg,Hindi,yes,1
+G109,Harsh Mittal,Harsh Mittal family,bride,40,chacha,,,non-veg,Marwari,yes,1
+G110,Divya Mittal,Harsh Mittal family,bride,36,chachi,,,non-veg,Marwari,yes,1
+G111,Avni Mittal,Harsh Mittal family,bride,16,cousin,,,non-veg,Marwari,yes,1
+G112,Saurabh Bajpai,Saurabh Bajpai family,groom,50,fufa,,,non-veg,English,yes,1
+G113,Divya Bajpai,Saurabh Bajpai family,groom,48,bua,,,non-veg,English,yes,1
+G114,Reyansh Bajpai,Saurabh Bajpai family,groom,3,cousin,,,non-veg,English,yes,1
+G115,Aadhya Bajpai,Saurabh Bajpai family,groom,16,cousin,,,non-veg,English,yes,1
+G116,Dinesh Mittal,Dinesh Mittal family,bride,44,neighbour,,,veg,Hindi,yes,1
+G117,Sapna Mittal,Dinesh Mittal family,bride,38,neighbour,,,veg,Hindi,yes,1
+G118,Reyansh Mittal,Dinesh Mittal family,bride,14,neighbour,,,veg,Hindi,yes,1
+G119,Saanvi Mittal,Dinesh Mittal family,bride,14,neighbour,,,veg,Hindi,yes,1
+G120,Vivek Tripathi,Vivek Tripathi family,groom,66,father's colleague,,,non-veg,Awadhi,yes,1
+G121,Pooja Tripathi,Vivek Tripathi family,groom,62,father's colleague,,,non-veg,Awadhi,yes,1
+G122,Ishaan Tripathi,Vivek Tripathi family,groom,18,father's colleague,,,non-veg,Awadhi,yes,1
+G123,Saurabh Khandelwal,Saurabh Khandelwal family,bride,68,chacha,,,veg,Marwari,yes,1
+G124,Megha Khandelwal,Saurabh Khandelwal family,bride,62,chachi,,,veg,Marwari,yes,1
+G125,Anika Khandelwal,Saurabh Khandelwal family,bride,2,cousin,,,veg,Marwari,yes,1
+G126,Ishaan Khandelwal,Saurabh Khandelwal family,bride,23,cousin,,,veg,Marwari,yes,1
+G127,Sanjay Pandey,Sanjay Pandey family,groom,63,fufa,,,veg,Awadhi,yes,1
+G128,Manju Pandey,Sanjay Pandey family,groom,59,bua,,,veg,Awadhi,yes,1
+G129,Krish Pandey,Sanjay Pandey family,groom,5,cousin,,,veg,Awadhi,yes,1
+G130,Aarav Pandey,Sanjay Pandey family,groom,13,cousin,,,veg,Awadhi,yes,1
+G131,Anil Gupta,Anil Gupta family,bride,66,fufa,,,veg,Hindi,yes,1
+G132,Anjali Gupta,Anil Gupta family,bride,63,bua,,,veg,Hindi,yes,1
+G133,Kabir Gupta,Anil Gupta family,bride,10,cousin,,,veg,Hindi,yes,1
+G134,Kunal Verma,Kunal Verma family,groom,61,chacha,,,non-veg,Hindi,yes,1
+G135,Jyoti Verma,Kunal Verma family,groom,57,chachi,,,non-veg,Hindi,yes,1
+G136,Atharv Verma,Kunal Verma family,groom,3,cousin,,,non-veg,Hindi,yes,1
+G137,Ayaan Verma,Kunal Verma family,groom,21,cousin,,,non-veg,Hindi,yes,1
+G138,Ajay Mittal,Ajay Mittal family,bride,61,fufa,,,non-veg,Hindi,yes,1
+G139,Kavya Mittal,Ajay Mittal family,bride,57,bua,,,non-veg,Hindi,yes,1
+G140,Pradeep Tandon,Pradeep Tandon family,groom,49,family friend,,,non-veg,Hindi,yes,1
+G141,Sapna Tandon,Pradeep Tandon family,groom,47,family friend,,,non-veg,Hindi,yes,1
+G142,Atharv Tandon,Pradeep Tandon family,groom,2,family friend,,,non-veg,Hindi,yes,1
+G143,Ishaan Tandon,Pradeep Tandon family,groom,3,family friend,,,non-veg,Hindi,yes,1
+G144,Atharv Tandon,Pradeep Tandon family,groom,5,family friend,,,non-veg,Hindi,yes,1
+G145,Ashok Tandon,Pradeep Tandon family,groom,74,family elder,,,non-veg,Hindi,yes,1
+G146,Vivek Sharma,Vivek Sharma family,bride,51,tau,,,non-veg,Hindi,yes,1
+G147,Shweta Sharma,Vivek Sharma family,bride,46,tai,,,non-veg,Hindi,yes,1
+G148,Anika Sharma,Vivek Sharma family,bride,19,cousin,,,non-veg,Hindi,yes,1
+G149,Vikas Bajpai,Vikas Bajpai family,groom,65,mama,,,non-veg,Hindi,pending,1
+G150,Sunita Bajpai,Vikas Bajpai family,groom,61,mami,,,non-veg,Hindi,pending,1
+G151,Anil Jain,Anil Jain family,bride,58,father's colleague,,,jain,Hindi,yes,1
+G152,Usha Jain,Anil Jain family,bride,56,father's colleague,,,jain,Hindi,yes,1
+G153,Riya Jain,Anil Jain family,bride,10,father's colleague,,,jain,Hindi,yes,1
+G154,Pari Jain,Anil Jain family,bride,3,father's colleague,,,jain,Hindi,yes,1
+G155,Ayaan Jain,Anil Jain family,bride,17,father's colleague,,,jain,Hindi,yes,1
+G156,Rohit Bajpai,Rohit Bajpai family,groom,63,neighbour,,,non-veg,Hindi,yes,1
+G157,Isha Bajpai,Rohit Bajpai family,groom,59,neighbour,,,non-veg,Hindi,yes,1
+G158,Krish Bajpai,Rohit Bajpai family,groom,12,neighbour,,,non-veg,Hindi,yes,1
+G159,Arnav Bajpai,Rohit Bajpai family,groom,22,neighbour,,,non-veg,Hindi,yes,1
+G160,Siya Bajpai,Rohit Bajpai family,groom,11,neighbour,,,non-veg,Hindi,yes,1
+G161,Varun Sharma,Varun Sharma family,bride,66,father's colleague,,,non-veg,Marwari,yes,1
+G162,Megha Sharma,Varun Sharma family,bride,64,father's colleague,,,non-veg,Marwari,yes,1
+G163,Dhruv Sharma,Varun Sharma family,bride,19,father's colleague,,,non-veg,Marwari,yes,1
+G164,Vihaan Sharma,Varun Sharma family,bride,2,father's colleague,,,non-veg,Marwari,yes,1
+G165,Gaurav Tandon,Gaurav Tandon family,groom,52,family friend,,,veg,Awadhi,yes,1
+G166,Geeta Tandon,Gaurav Tandon family,groom,49,family friend,,,veg,Awadhi,yes,1
+G167,Reyansh Tandon,Gaurav Tandon family,groom,14,family friend,,,veg,Awadhi,yes,1
+G168,Aarav Tandon,Gaurav Tandon family,groom,20,family friend,,,veg,Awadhi,yes,1
+G169,Gaurav Maheshwari,Gaurav Maheshwari family,bride,44,mama,,,veg,Marwari,pending,1
+G170,Tanvi Maheshwari,Gaurav Maheshwari family,bride,42,mami,,,veg,Marwari,pending,1
+G171,Ravi Rastogi,Ravi Rastogi family,groom,68,neighbour,,,veg,Awadhi,yes,1
+G172,Usha Rastogi,Ravi Rastogi family,groom,65,neighbour,,,veg,Awadhi,yes,1
+G173,Dhruv Rastogi,Ravi Rastogi family,groom,19,neighbour,,,veg,Awadhi,yes,1
+G174,Vihaan Rastogi,Ravi Rastogi family,groom,18,neighbour,,,veg,Awadhi,yes,1
+G175,Aadhya Rastogi,Ravi Rastogi family,groom,13,neighbour,,,veg,Awadhi,yes,1
+G176,Ishaan Rastogi,Ravi Rastogi family,groom,6,neighbour,,,veg,Awadhi,yes,1
+G177,Ashok Mathur,Ashok Mathur family,bride,52,chacha,,,veg,Hindi,no,1
+G178,Komal Mathur,Ashok Mathur family,bride,50,chachi,,,veg,Hindi,no,1
+G179,Saanvi Mathur,Ashok Mathur family,bride,19,cousin,,,veg,Hindi,no,1
+G180,Avni Mathur,Ashok Mathur family,bride,20,cousin,,,veg,Hindi,no,1
+G181,Ravi Tripathi,Ravi Tripathi family,groom,48,neighbour,,,veg,Awadhi,yes,1
+G182,Pooja Tripathi,Ravi Tripathi family,groom,44,neighbour,,,veg,Awadhi,yes,1
+G183,Pari Tripathi,Ravi Tripathi family,groom,23,neighbour,,,veg,Awadhi,yes,1
+G184,Reyansh Tripathi,Ravi Tripathi family,groom,8,neighbour,,,veg,Awadhi,yes,1
+G185,Vivek Mathur,Vivek Mathur family,bride,51,neighbour,,,veg,Hindi,yes,1
+G186,Manju Mathur,Vivek Mathur family,bride,46,neighbour,,,veg,Hindi,yes,1
+G187,Atharv Mathur,Vivek Mathur family,bride,23,neighbour,,,veg,Hindi,yes,1
+G188,Dhruv Mathur,Vivek Mathur family,bride,5,neighbour,,,veg,Hindi,yes,1
+G189,Avni Mathur,Vivek Mathur family,bride,10,neighbour,,,veg,Hindi,yes,1
+G190,Ashok Mishra,Ashok Mishra family,groom,43,family friend,,,veg,Hindi,yes,1
+G191,Nidhi Mishra,Ashok Mishra family,groom,38,family friend,,,veg,Hindi,yes,1
+G192,Pari Mishra,Ashok Mishra family,groom,23,family friend,,,veg,Hindi,yes,1
+G193,Dinesh Joshi,Dinesh Joshi family,bride,67,neighbour,,,veg,Hindi,yes,1
+G194,Divya Joshi,Dinesh Joshi family,bride,61,neighbour,,,veg,Hindi,yes,1
+G195,Dhruv Joshi,Dinesh Joshi family,bride,3,neighbour,,,veg,Hindi,yes,1
+G196,Aadhya Joshi,Dinesh Joshi family,bride,10,neighbour,,,veg,Hindi,yes,1
+G197,Dhruv Joshi,Dinesh Joshi family,bride,20,neighbour,,,veg,Hindi,yes,1
+G198,Arnav Joshi,Dinesh Joshi family,bride,17,neighbour,,,veg,Hindi,yes,1
+G199,Rahul Srivastava,Rahul Srivastava family,groom,48,family friend,,,non-veg,Hindi,yes,1
+G200,Sanjay Mittal,Sanjay Mittal family,bride,62,fufa,,,non-veg,Marwari,yes,1
+G201,Sunita Mittal,Sanjay Mittal family,bride,60,bua,,,non-veg,Marwari,yes,1
+G202,Avni Mittal,Sanjay Mittal family,bride,8,cousin,,,non-veg,Marwari,yes,1
+G203,Krish Mittal,Sanjay Mittal family,bride,4,cousin,,,non-veg,Marwari,yes,1
+G204,Vivek Bajpai,Vivek Bajpai family,groom,48,chacha,,,non-veg,Awadhi,yes,1
+G205,Rahul Joshi,Rahul Joshi family,bride,50,family friend,,,veg,Marwari,yes,1
+G206,Preeti Joshi,Rahul Joshi family,bride,45,family friend,,,veg,Marwari,yes,1
+G207,Kiara Joshi,Rahul Joshi family,bride,3,family friend,,,veg,Marwari,yes,1
+G208,Nitin Rastogi,Nitin Rastogi family,groom,46,mausa,,,non-veg,Hindi,yes,1
+G209,Rashmi Rastogi,Nitin Rastogi family,groom,41,mausi,,,non-veg,Hindi,yes,1
+G210,Mahesh Agarwal,Mahesh Agarwal family,bride,60,family friend,,,non-veg,Hindi,yes,1
+G211,Usha Agarwal,Mahesh Agarwal family,bride,56,family friend,,,non-veg,Hindi,yes,1
+G212,Riya Agarwal,Mahesh Agarwal family,bride,18,family friend,,,non-veg,Hindi,yes,1
+G213,Dhruv Agarwal,Mahesh Agarwal family,bride,13,family friend,,,non-veg,Hindi,yes,1
+G214,Harsh Mishra,Harsh Mishra family,groom,67,neighbour,,,non-veg,Hindi,yes,1
+G215,Swati Mishra,Harsh Mishra family,groom,65,neighbour,,,non-veg,Hindi,yes,1
+G216,Aadhya Mishra,Harsh Mishra family,groom,16,neighbour,,,non-veg,Hindi,yes,1
+G217,Ishaan Mishra,Harsh Mishra family,groom,6,neighbour,,,non-veg,Hindi,yes,1
+G218,Varun Goyal,Varun Goyal family,bride,61,fufa,,,non-veg,Marwari,yes,1
+G219,Pallavi Goyal,Varun Goyal family,bride,56,bua,,,non-veg,Marwari,yes,1
+G220,Myra Goyal,Varun Goyal family,bride,6,cousin,,,non-veg,Marwari,yes,1
+G221,Anika Goyal,Varun Goyal family,bride,6,cousin,,,non-veg,Marwari,yes,1
+G222,Siya Goyal,Varun Goyal family,bride,3,cousin,,,non-veg,Marwari,yes,1
+G223,Vikas Tandon,Vikas Tandon family,groom,45,father's colleague,,,veg,Hindi,yes,1
+G224,Usha Tandon,Vikas Tandon family,groom,41,father's colleague,,,veg,Hindi,yes,1
+G225,Dinesh Jain,Dinesh Jain family,bride,53,family friend,,,jain,English,yes,1
+G226,Jyoti Jain,Dinesh Jain family,bride,47,family friend,,,jain,English,yes,1
+G227,Ishaan Jain,Dinesh Jain family,bride,13,family friend,,,jain,English,yes,1
+G228,Kabir Jain,Dinesh Jain family,bride,6,family friend,,,jain,English,yes,1
+G229,Manoj Bajpai,Manoj Bajpai family,groom,41,chacha,,,veg,English,yes,1
+G230,Vandana Bajpai,Manoj Bajpai family,groom,37,chachi,,,veg,English,yes,1
+G231,Ishaan Bajpai,Manoj Bajpai family,groom,8,cousin,,,veg,English,yes,1
+G232,Deepak Khandelwal,Deepak Khandelwal family,bride,45,neighbour,,,veg,Hindi,yes,1
+G233,Shalini Khandelwal,Deepak Khandelwal family,bride,42,neighbour,,,veg,Hindi,yes,1
+G234,Sanjay Pandey,Sanjay Pandey family (2),groom,62,mama,,,non-veg,English,yes,1
+G235,Komal Pandey,Sanjay Pandey family (2),groom,57,mami,,,non-veg,English,yes,1
+G236,Avni Pandey,Sanjay Pandey family (2),groom,4,cousin,,,non-veg,English,yes,1
+G237,Ayaan Pandey,Sanjay Pandey family (2),groom,5,cousin,,,non-veg,English,yes,1
+G238,Atharv Pandey,Sanjay Pandey family (2),groom,24,cousin,,,non-veg,English,yes,1
+G239,Kabir Pandey,Sanjay Pandey family (2),groom,8,cousin,,,non-veg,English,yes,1
+G240,Rohit Gupta,Rohit Gupta family,bride,60,father's colleague,,,veg,Hindi,yes,1
+G241,Sapna Gupta,Rohit Gupta family,bride,56,father's colleague,,,veg,Hindi,yes,1
+G242,Aarav Gupta,Rohit Gupta family,bride,17,father's colleague,,,veg,Hindi,yes,1
+G243,Pari Gupta,Rohit Gupta family,bride,17,father's colleague,,,veg,Hindi,yes,1
+G244,Reyansh Gupta,Rohit Gupta family,bride,19,father's colleague,,,veg,Hindi,yes,1
+G245,Mahesh Dixit,Mahesh Dixit family,groom,62,family friend,,,veg,Awadhi,yes,1
+G246,Aarti Dixit,Mahesh Dixit family,groom,58,family friend,,,veg,Awadhi,yes,1
+G247,Arnav Dixit,Mahesh Dixit family,groom,13,family friend,,,veg,Awadhi,yes,1
+G248,Riya Dixit,Mahesh Dixit family,groom,5,family friend,,,veg,Awadhi,yes,1
+G249,Manoj Sharma,Manoj Sharma family,bride,58,mausa,,,veg,Hindi,yes,1
+G250,Komal Sharma,Manoj Sharma family,bride,52,mausi,,,veg,Hindi,yes,1
+G251,Riya Sharma,Manoj Sharma family,bride,2,cousin,,,veg,Hindi,yes,1
+G252,Ashok Awasthi,Ashok Awasthi family,groom,67,fufa,,,non-veg,Hindi,yes,1
+G253,Vikas Gupta,Vikas Gupta family,bride,62,mama,,,non-veg,Hindi,yes,1
+G254,Shalini Gupta,Vikas Gupta family,bride,59,mami,,,non-veg,Hindi,yes,1
+G255,Myra Gupta,Vikas Gupta family,bride,14,cousin,,,non-veg,Hindi,yes,1
+G256,Saurabh Verma,Saurabh Verma family,groom,45,fufa,,,veg,Hindi,yes,1
+G257,Seema Verma,Saurabh Verma family,groom,39,bua,,,veg,Hindi,yes,1
+G258,Pradeep Joshi,Pradeep Joshi family,bride,52,father's colleague,,,veg,Hindi,yes,1
+G259,Pradeep Bajpai,Pradeep Bajpai family,groom,67,mausa,,,non-veg,Awadhi,yes,1
+G260,Pallavi Bajpai,Pradeep Bajpai family,groom,61,mausi,,,non-veg,Awadhi,yes,1
+G261,Ishaan Bajpai,Pradeep Bajpai family,groom,5,cousin,,,non-veg,Awadhi,yes,1
+G262,Siya Bajpai,Pradeep Bajpai family,groom,4,cousin,,,non-veg,Awadhi,yes,1
+G263,Gaurav Agarwal,Gaurav Agarwal family,bride,53,neighbour,,,veg,Marwari,yes,1
+G264,Shweta Agarwal,Gaurav Agarwal family,bride,50,neighbour,,,veg,Marwari,yes,1
+G265,Manju Agarwal,Gaurav Agarwal family,bride,68,family elder,,,veg,Marwari,yes,1
+G266,Saanvi Agarwal,Gaurav Agarwal family,bride,10,neighbour,,,veg,Marwari,yes,1
+G267,Myra Agarwal,Gaurav Agarwal family,bride,24,neighbour,,,veg,Marwari,yes,1
+G268,Riya Agarwal,Gaurav Agarwal family,bride,5,neighbour,,,veg,Marwari,yes,1
+G269,Ajay Pandey,Ajay Pandey family,groom,60,fufa,,,non-veg,English,yes,1
+G270,Pankaj Mittal,Pankaj Mittal family,bride,41,father's colleague,,,veg,Hindi,yes,1
+G271,Komal Mittal,Pankaj Mittal family,bride,39,father's colleague,,,veg,Hindi,yes,1
+G272,Rohit Verma,Rohit Verma family,groom,42,mama,,,non-veg,Hindi,yes,1
+G273,Usha Verma,Rohit Verma family,groom,39,mami,,,non-veg,Hindi,yes,1
+G274,Riya Verma,Rohit Verma family,groom,9,cousin,,,non-veg,Hindi,yes,1
+G275,Dhruv Verma,Rohit Verma family,groom,9,cousin,,,non-veg,Hindi,yes,1
+G276,Saurabh Sharma,Saurabh Sharma family,bride,42,fufa,,,veg,Hindi,yes,1
+G277,Pooja Sharma,Saurabh Sharma family,bride,39,bua,,,veg,Hindi,yes,1
+G278,Riya Sharma,Saurabh Sharma family,bride,12,cousin,,,veg,Hindi,yes,1
+G279,Anika Sharma,Saurabh Sharma family,bride,16,cousin,,,veg,Hindi,yes,1
+G280,Abhishek Mishra,Abhishek Mishra family,groom,58,father's colleague,,,non-veg,Hindi,yes,1
+G281,Shweta Mishra,Abhishek Mishra family,groom,53,father's colleague,,,non-veg,Hindi,yes,1
+G282,Dhruv Mishra,Abhishek Mishra family,groom,7,father's colleague,,,non-veg,Hindi,yes,1
+G283,Aarav Mishra,Abhishek Mishra family,groom,14,father's colleague,,,non-veg,Hindi,yes,1
+G284,Nitin Mittal,Nitin Mittal family,bride,56,family friend,,,veg,Hindi,yes,1
+G285,Divya Mittal,Nitin Mittal family,bride,50,family friend,,,veg,Hindi,yes,1
+G286,Mahesh Shukla,Mahesh Shukla family,groom,59,father's colleague,,,non-veg,Hindi,yes,1
+G287,Manju Shukla,Mahesh Shukla family,groom,56,father's colleague,,,non-veg,Hindi,yes,1
+G288,Aadhya Shukla,Mahesh Shukla family,groom,12,father's colleague,,,non-veg,Hindi,yes,1
+G289,Arnav Shukla,Mahesh Shukla family,groom,20,father's colleague,,,non-veg,Hindi,yes,1
+G290,Ajay Jain,Ajay Jain family,bride,56,family friend,,,jain,Hindi,yes,1
+G291,Seema Jain,Ajay Jain family,bride,54,family friend,,,jain,Hindi,yes,1
+G292,Kavya Jain,Ajay Jain family,bride,74,family elder,,,jain,Hindi,yes,1
+G293,Krish Jain,Ajay Jain family,bride,2,family friend,,,jain,Hindi,yes,1
+G294,Mohit Mishra,Mohit Mishra family,groom,54,chacha,,,veg,Hindi,yes,1
+G295,Shweta Mishra,Mohit Mishra family,groom,50,chachi,,,veg,Hindi,yes,1
+G296,Varun Maheshwari,Varun Maheshwari family,bride,63,mausa,,,veg,Hindi,yes,1
+G297,Nidhi Maheshwari,Varun Maheshwari family,bride,57,mausi,,,veg,Hindi,yes,1
+G298,Dhruv Maheshwari,Varun Maheshwari family,bride,7,cousin,,,veg,Hindi,yes,1
+G299,Abhishek Pandey,Abhishek Pandey family,groom,47,mausa,,,non-veg,Hindi,yes,1
+G300,Anjali Pandey,Abhishek Pandey family,groom,44,mausi,,,non-veg,Hindi,yes,1
+G301,Reyansh Pandey,Abhishek Pandey family,groom,21,cousin,,,non-veg,Hindi,yes,1
+G302,Myra Pandey,Abhishek Pandey family,groom,21,cousin,,,non-veg,Hindi,yes,1
+G303,Abhishek Rathore,Abhishek Rathore family,bride,51,family friend,,,veg,Hindi,yes,1
+G304,Shweta Rathore,Abhishek Rathore family,bride,48,family friend,,,veg,Hindi,yes,1
+G305,Atharv Rathore,Abhishek Rathore family,bride,8,family friend,,,veg,Hindi,yes,1
+G306,Siya Rathore,Abhishek Rathore family,bride,6,family friend,,,veg,Hindi,yes,1
+G307,Arnav Rathore,Abhishek Rathore family,bride,23,family friend,,,veg,Hindi,yes,1
+G308,Varun Nigam,Varun Nigam family,groom,49,fufa,,,non-veg,Awadhi,yes,1
+G309,Isha Nigam,Varun Nigam family,groom,43,bua,,,non-veg,Awadhi,yes,1
+G310,Riya Nigam,Varun Nigam family,groom,11,cousin,,,non-veg,Awadhi,yes,1
+G311,Ravi Mathur,Ravi Mathur family,bride,51,neighbour,,,non-veg,Marwari,yes,1
+G312,Shweta Mathur,Ravi Mathur family,bride,49,neighbour,,,non-veg,Marwari,yes,1
+G313,Atharv Mathur,Ravi Mathur family,bride,13,neighbour,,,non-veg,Marwari,yes,1
+G314,Deepak Awasthi,Deepak Awasthi family,groom,43,chacha,,,non-veg,Hindi,yes,1
+G315,Shalini Awasthi,Deepak Awasthi family,groom,37,chachi,,,non-veg,Hindi,yes,1
+G316,Anil Gupta,Anil Gupta family (2),bride,57,chacha,,,veg,Marwari,yes,1
+G317,Seema Gupta,Anil Gupta family (2),bride,54,chachi,,,veg,Marwari,yes,1
+G318,Dhruv Gupta,Anil Gupta family (2),bride,22,cousin,,,veg,Marwari,yes,1
+G319,Saanvi Gupta,Anil Gupta family (2),bride,15,cousin,,,veg,Marwari,yes,1
+G320,Aarav Gupta,Anil Gupta family (2),bride,5,cousin,,,veg,Marwari,yes,1
+G321,Anika Gupta,Anil Gupta family (2),bride,16,cousin,,,veg,Marwari,yes,1
+G322,Abhishek Shukla,Abhishek Shukla family,groom,57,neighbour,,,non-veg,Hindi,yes,1
+G323,Preeti Shukla,Abhishek Shukla family,groom,54,neighbour,,,non-veg,Hindi,yes,1
+G324,Naresh Shukla,Abhishek Shukla family,groom,69,family elder,,,non-veg,Hindi,yes,1
+G325,Tarun Agarwal,Tarun Agarwal family,bride,57,father's colleague,,,veg,Hindi,yes,1
+G326,Aarti Agarwal,Tarun Agarwal family,bride,54,father's colleague,,,veg,Hindi,yes,1
+G327,Megha Agarwal,Tarun Agarwal family,bride,73,family elder,,,veg,Hindi,yes,1
+G328,Avni Agarwal,Tarun Agarwal family,bride,17,father's colleague,,,veg,Hindi,yes,1
+G329,Sunita Agarwal,Tarun Agarwal family,bride,71,family elder,,,veg,Hindi,yes,1
+G330,Navya Agarwal,Tarun Agarwal family,bride,7,father's colleague,,,veg,Hindi,yes,1
+G331,Amit Bajpai,Amit Bajpai family,groom,51,chacha,,,non-veg,Hindi,yes,1
+G332,Deepak Rathore,Deepak Rathore family,bride,62,neighbour,,,veg,Hindi,yes,1
+G333,Aarti Rathore,Deepak Rathore family,bride,60,neighbour,,,veg,Hindi,yes,1
+G334,Siya Rathore,Deepak Rathore family,bride,21,neighbour,,,veg,Hindi,yes,1
+G335,Amit Nigam,Amit Nigam family,groom,56,fufa,,,non-veg,Awadhi,yes,1
+G336,Ritu Nigam,Amit Nigam family,groom,54,bua,,,non-veg,Awadhi,yes,1
+G337,Arnav Nigam,Amit Nigam family,groom,11,cousin,,,non-veg,Awadhi,yes,1
+G338,Kiara Nigam,Amit Nigam family,groom,8,cousin,,,non-veg,Awadhi,yes,1
+G339,Ashok Jain,Ashok Jain family,bride,49,fufa,,,jain,Hindi,yes,1
+G340,Vandana Jain,Ashok Jain family,bride,43,bua,,,jain,Hindi,yes,1
+G341,Siya Jain,Ashok Jain family,bride,21,cousin,,,jain,Hindi,yes,1
+G342,Dinesh Dixit,Dinesh Dixit family,groom,52,mama,,,non-veg,Awadhi,yes,1
+G343,Nidhi Dixit,Dinesh Dixit family,groom,46,mami,,,non-veg,Awadhi,yes,1
+G344,Dhruv Dixit,Dinesh Dixit family,groom,15,cousin,,,non-veg,Awadhi,yes,1
+G345,Pradeep Rathore,Pradeep Rathore family,bride,52,mama,,,veg,Hindi,yes,1
+G346,Ritu Rathore,Pradeep Rathore family,bride,47,mami,,,veg,Hindi,yes,1
+G347,Varun Rathore,Pradeep Rathore family,bride,73,family elder,,,veg,Hindi,yes,1
+G348,Sunil Bajpai,Sunil Bajpai family,groom,65,father's colleague,,,veg,Hindi,yes,1
+G349,Anjali Bajpai,Sunil Bajpai family,groom,60,father's colleague,,,veg,Hindi,yes,1
+G350,Sunil Goyal,Sunil Goyal family,bride,46,tau,,,non-veg,Marwari,no,1
+G351,Pooja Goyal,Sunil Goyal family,bride,44,tai,,,non-veg,Marwari,no,1
+G352,Harsh Bajpai,Harsh Bajpai family,groom,57,fufa,,,veg,Awadhi,yes,1
+G353,Anita Bajpai,Harsh Bajpai family,groom,53,bua,,,veg,Awadhi,yes,1
+G354,Sapna Bajpai,Harsh Bajpai family,groom,72,family elder,,,veg,Awadhi,yes,1
+G355,Saanvi Bajpai,Harsh Bajpai family,groom,5,cousin,,,veg,Awadhi,yes,1
+G356,Vikas Goyal,Vikas Goyal family,bride,41,family friend,,,veg,English,yes,1
+G357,Rashmi Goyal,Vikas Goyal family,bride,35,family friend,,,veg,English,yes,1
+G358,Kiara Goyal,Vikas Goyal family,bride,15,family friend,,,veg,English,yes,1
+G359,Pankaj Tripathi,Pankaj Tripathi family,groom,53,chacha,,,veg,Hindi,yes,1
+G360,Komal Tripathi,Pankaj Tripathi family,groom,47,chachi,,,veg,Hindi,yes,1
+G361,Varun Joshi,Varun Joshi family,bride,53,father's colleague,,,veg,Hindi,yes,1
+G362,Komal Joshi,Varun Joshi family,bride,50,father's colleague,,,veg,Hindi,yes,1
+G363,Vihaan Joshi,Varun Joshi family,bride,6,father's colleague,,,veg,Hindi,yes,1
+G364,Rahul Bajpai,Rahul Bajpai family,groom,46,family friend,,,veg,Hindi,yes,1
+G365,Sapna Bajpai,Rahul Bajpai family,groom,42,family friend,,,veg,Hindi,yes,1
+G366,Rajesh Agarwal,Rajesh Agarwal family,bride,67,chacha,,,veg,Hindi,yes,1
+G367,Divya Agarwal,Rajesh Agarwal family,bride,65,chachi,,,veg,Hindi,yes,1
+G368,Dhruv Agarwal,Rajesh Agarwal family,bride,10,cousin,,,veg,Hindi,yes,1
+G369,Kunal Bajpai,Kunal Bajpai family,groom,54,tau,,,veg,Hindi,yes,1
+G370,Sapna Bajpai,Kunal Bajpai family,groom,51,tai,,,veg,Hindi,yes,1
+G371,Krish Bajpai,Kunal Bajpai family,groom,23,cousin,,,veg,Hindi,yes,1
+G372,Ankit Mathur,Ankit Mathur family,bride,51,tau,,,veg,Marwari,no,1
+G373,Abhishek Bajpai,Abhishek Bajpai family,groom,51,fufa,,,veg,English,yes,1
+G374,Tanvi Bajpai,Abhishek Bajpai family,groom,47,bua,,,veg,English,yes,1
+G375,Kiara Bajpai,Abhishek Bajpai family,groom,6,cousin,,,veg,English,yes,1
+G376,Vihaan Bajpai,Abhishek Bajpai family,groom,8,cousin,,,veg,English,yes,1
+G377,Kabir Bajpai,Abhishek Bajpai family,groom,4,cousin,,,veg,English,yes,1
+G378,Reyansh Bajpai,Abhishek Bajpai family,groom,24,cousin,,,veg,English,yes,1
+G379,Sanjay Rathore,Sanjay Rathore family,bride,60,tau,,,veg,Hindi,yes,1
+G380,Sunita Rathore,Sanjay Rathore family,bride,58,tai,,,veg,Hindi,yes,1
+G381,Dhruv Rathore,Sanjay Rathore family,bride,5,cousin,,,veg,Hindi,yes,1
+G382,Navya Rathore,Sanjay Rathore family,bride,23,cousin,,,veg,Hindi,yes,1
+G383,Myra Rathore,Sanjay Rathore family,bride,3,cousin,,,veg,Hindi,yes,1
+G384,Avni Rathore,Sanjay Rathore family,bride,23,cousin,,,veg,Hindi,yes,1
+G385,Kunal Rastogi,Kunal Rastogi family,groom,46,neighbour,,,non-veg,Hindi,yes,1
+G386,Usha Rastogi,Kunal Rastogi family,groom,40,neighbour,,,non-veg,Hindi,yes,1
+G387,Vihaan Rastogi,Kunal Rastogi family,groom,22,neighbour,,,non-veg,Hindi,yes,1
+G388,Aadhya Rastogi,Kunal Rastogi family,groom,15,neighbour,,,non-veg,Hindi,yes,1
+G389,Siya Rastogi,Kunal Rastogi family,groom,3,neighbour,,,non-veg,Hindi,yes,1
+G390,Avni Rastogi,Kunal Rastogi family,groom,14,neighbour,,,non-veg,Hindi,yes,1
+G391,Deepak Agarwal,Deepak Agarwal family,bride,53,tau,,,non-veg,Hindi,yes,1
+G392,Ritu Agarwal,Deepak Agarwal family,bride,50,tai,,,non-veg,Hindi,yes,1
+G393,Saanvi Agarwal,Deepak Agarwal family,bride,3,cousin,,,non-veg,Hindi,yes,1
+G394,Pari Agarwal,Deepak Agarwal family,bride,7,cousin,,,non-veg,Hindi,yes,1
+G395,Amit Shukla,Amit Shukla family,groom,49,family friend,,,veg,Hindi,yes,1
+G396,Megha Shukla,Amit Shukla family,groom,45,family friend,,,veg,Hindi,yes,1
+G397,Kabir Shukla,Amit Shukla family,groom,8,family friend,,,veg,Hindi,yes,1
+G398,Yash Khandelwal,Yash Khandelwal family,bride,63,family friend,,,veg,Hindi,yes,1
+G399,Isha Khandelwal,Yash Khandelwal family,bride,58,family friend,,,veg,Hindi,yes,1
+G400,Ayaan Khandelwal,Yash Khandelwal family,bride,12,family friend,,,veg,Hindi,yes,1
+G401,Kiara Khandelwal,Yash Khandelwal family,bride,7,family friend,,,veg,Hindi,yes,1
+G402,Vivek Shukla,Vivek Shukla family,groom,59,father's colleague,,,veg,Hindi,no,1
+G403,Nidhi Shukla,Vivek Shukla family,groom,57,father's colleague,,,veg,Hindi,no,1
+G404,Kiara Shukla,Vivek Shukla family,groom,24,father's colleague,,,veg,Hindi,no,1
+G405,Gaurav Joshi,Gaurav Joshi family,bride,64,chacha,,,non-veg,English,no,1
+G406,Geeta Joshi,Gaurav Joshi family,bride,59,chachi,,,non-veg,English,no,1
+G407,Vihaan Joshi,Gaurav Joshi family,bride,24,cousin,,,non-veg,English,no,1
+G408,Aarav Joshi,Gaurav Joshi family,bride,18,cousin,,,non-veg,English,no,1
+G409,Dhruv Joshi,Gaurav Joshi family,bride,20,cousin,,,non-veg,English,no,1
+G410,Mohit Dixit,Mohit Dixit family,groom,45,mama,,,veg,Hindi,no,1
+G411,Aarti Dixit,Mohit Dixit family,groom,40,mami,,,veg,Hindi,no,1
+G412,Saanvi Dixit,Mohit Dixit family,groom,19,cousin,,,veg,Hindi,no,1
+G413,Divya Dixit,Mohit Dixit family,groom,70,family elder,,,veg,Hindi,no,1
+G414,Vihaan Dixit,Mohit Dixit family,groom,21,cousin,,,veg,Hindi,no,1
+G415,Aadhya Dixit,Mohit Dixit family,groom,19,cousin,,,veg,Hindi,no,1
+G416,Vikas Goyal,Vikas Goyal family (2),bride,60,mama,,,non-veg,Hindi,no,1
+G417,Ravi Srivastava,Ravi Srivastava family,groom,46,chacha,,,non-veg,Hindi,no,1
+G418,Neelam Srivastava,Ravi Srivastava family,groom,41,chachi,,,non-veg,Hindi,no,1
+G419,Dhruv Srivastava,Ravi Srivastava family,groom,16,cousin,,,non-veg,Hindi,no,1
+G420,Anil Srivastava,Ravi Srivastava family,groom,70,family elder,,,non-veg,Hindi,no,1
+G421,Avni Srivastava,Ravi Srivastava family,groom,24,cousin,,,non-veg,Hindi,no,1

@@ -49,9 +49,9 @@ template.yaml      SAM
 ```sh
 # solver
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e "solver[dev]"
-pytest solver/tests -q
-python -m solver.cli data/seed_wedding.csv data/seed_venue.json   # print a plan
+pip install -e ".[dev]"
+pytest -q                                                    # ~11 s, includes the 400-guest solve
+python -m solver.cli data/seed_wedding.csv data/seed_venue.json --rules data/seed_rules.json
 
 # seed data
 python data/generate_seed.py          # deterministic (fixed random seed)
