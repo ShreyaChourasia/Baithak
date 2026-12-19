@@ -456,11 +456,15 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
               {s && <circle cx={t.x} cy={t.y} r={SEAT_R + 0.62} className="warm-ring" style={{ stroke: warmColor(s.warmth) }} />}
               <circle cx={t.x} cy={t.y} r={SEAT_R + 0.55} className="table-ring" />
               <circle cx={t.x} cy={t.y} r={TABLE_R} className="table-top" />
-              {Array.from({ length: t.capacity }, (_, k) => {
-                const [x, y] = seatXY(t, k)
-                return taken.has(`${t.id}:${k}`) ? null
-                  : <circle key={k} cx={x} cy={y} r={DOT_R * 0.8} className="seat-empty" />
-              })}
+              {(() => {
+                let hold = plan?.status === 'ok' ? plan.held?.[t.id] ?? 0 : 0   // held for late RSVPs: the first empty seats
+                return Array.from({ length: t.capacity }, (_, k) => {
+                  const [x, y] = seatXY(t, k)
+                  if (taken.has(`${t.id}:${k}`)) return null
+                  const held = hold-- > 0
+                  return <circle key={k} cx={x} cy={y} r={DOT_R * (held ? 1 : 0.8)} className={held ? 'seat-held' : 'seat-empty'} />
+                })
+              })()}
               <text x={t.x} y={t.y} className="table-num">{t.label}</text>
             </g>
           )

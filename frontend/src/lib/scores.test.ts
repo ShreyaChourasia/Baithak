@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { judge, targetFor } from './scores'
 
-const w = { warmth: 6, quiet: 4, groups: 5, side_mix: 0, vip_stage: 5, keep_apart: 5 }
+const w = { warmth: 6, quiet: 4, groups: 5, side_mix: 0, vip_stage: 5, keep_apart: 5, washroom: 4, elder_stage: 3, buffet_calm: 5 }
 
 test('sliders set the targets', () => {
   expect(targetFor('fairness', w)).toBe(80)

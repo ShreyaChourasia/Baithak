@@ -638,3 +638,9 @@ kbd { font: 600 var(--t-s) var(--ui); padding: 0 6px; border: 1px solid var(--li
 .plan-history li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .plan-history p { margin: 0; }
 .dot-pulse { stroke: var(--accent); stroke-width: 0.3; animation: hl-pulse 0.8s var(--ease-out) 3; }
+
+/* seats held for late RSVPs */
+.seat-held { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 0.09; stroke-dasharray: 0.18 0.12; }
+.lg-held { width: 11px; height: 11px; background: var(--accent-soft); border: 1.5px dashed var(--accent); }
+.held-note { color: var(--accent); font-weight: 600; }
+.hold-late { display: flex; gap: 10px; align-items: flex-start; padding: 0 14px 14px; }

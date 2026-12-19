@@ -103,7 +103,7 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
     rules, locks, previous = list(rules), dict(locks or {}), dict(previous or {})
     seated = [g for g in guests if g.confirmed]
     by_id = {g.id: g for g in guests}
-    cap = min(t.capacity for t in venue.tables)
+    cap = max(t.capacity for t in venue.tables)   # split a household only if it fits no table at all
     units = build_units(seated, cap)
     T = [t.id for t in venue.tables]
     capacity = {t.id: t.capacity for t in venue.tables}
@@ -208,6 +208,11 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
 
     # Soft goals
     w = weights
+
+    def walkers(u) -> int:
+        """Guests for whom the walk to the washrooms matters: elders, wheelchair users, a baby's parents."""
+        parents = sum(1 for g in u.guests if not g.child) if any(g.infant for g in u.guests) else 0
+        return u.count(lambda g: g.elder or g.wheelchair) + parents
     for u in units:
         for t in T:
             s = sc[t]
@@ -217,6 +222,10 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
             coef -= w.quiet * u.count(lambda g: g.elder or g.hearing) * int(s.noise * 10)
             coef += w.quiet * u.count(lambda g: g.hearing) * int(s.stage_view * 10)
             coef += w.vip_stage * u.count(lambda g: g.vip) * int(s.stage_view * 10)
+            coef += w.elder_stage * u.count(lambda g: g.elder) * int(s.stage_view * 10)
+            coef -= w.washroom * walkers(u) * int(min(s.washroom, 40) * 2.5)
+            if s.busy:
+                coef -= w.buffet_calm * u.count(lambda g: g.elder or g.infant or g.hearing) * 100
             if coef:
                 obj.append(coef * x[u.id, t])
     groups = defaultdict(list)

@@ -160,8 +160,11 @@ def guest_reasons(seated: list[Guest], table_of: dict[str, str], venue: Venue, r
                 rs.append(dict(code="WITH_GROUP", group=grp, count=len(mates), friend=mates[0].name.split()[0]))
         if (g.elder or g.hearing) and t in zones["away_from_speakers"]:
             rs.append(dict(code="QUIET", noise=s.noise))
-        if (g.vip or g.hearing) and t in zones["near_stage"]:
+        if (g.vip or g.hearing or g.elder) and t in zones["near_stage"]:
             rs.append(dict(code="STAGE_VIEW", stage_view=s.stage_view))
+        family_has_baby = any(o.infant for o in at_table[t] if o.household == g.household)
+        if (g.elder or g.wheelchair or (family_has_baby and not g.child)) and s.washroom and s.washroom <= 15:
+            rs.append(dict(code="NEAR_WASHROOM", metres=s.washroom))
         if g.id in previous:
             rs.append(dict(code="STAYED") if previous[g.id] == t else
                       dict(code="MOVED", previous=previous[g.id], previous_label=labels.get(previous[g.id])))
@@ -199,6 +202,8 @@ def reason_text(r: dict) -> str:
         return "Away from the speakers"
     if c == "STAGE_VIEW":
         return "Good view of the stage"
+    if c == "NEAR_WASHROOM":
+        return f"Short walk to the washrooms ({r['metres']:.0f} m)"
     if c == "STAYED":
         return "Same seat as before"
     if c == "MOVED":

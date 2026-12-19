@@ -15,6 +15,11 @@ class TableScore:
     accessible: bool     # within ramp_reach of the ramp path
     access: float        # 10 = on the ramp
     stage_view: float    # 10 = front row
+    washroom: float = 0.0     # metres to the nearest washroom (0 if the venue has none)
+    busy: bool = False        # by the buffet queue: people brushing past all evening
+
+
+BUSY_REACH = 5.0   # table centre within ~3 m of the buffet plus the table's own radius
 
 
 def _gauss(d: float, sigma: float) -> float:
@@ -62,6 +67,8 @@ def table_scores(venue: Venue) -> dict[str, TableScore]:
             accessible=rd <= venue.ramp_reach,
             access=round(max(0.0, 10.0 - rd), 1) if rd != math.inf else 0.0,
             stage_view=round(view, 1),
+            washroom=round(min((_dist_to_rect(t.x, t.y, w) for w in venue.of("washroom")), default=0.0), 1),
+            busy=any(_dist_to_rect(t.x, t.y, b) <= BUSY_REACH for b in venue.of("buffet")),
         )
     return out
 

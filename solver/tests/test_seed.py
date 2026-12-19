@@ -14,7 +14,7 @@ def test_seed_counts(seed):
     assert sum(g.wheelchair for g in guests) == 3
     assert sum(g.hearing for g in guests) == 2
     assert {g.name for g in guests} >= {"Rakesh Sharma", "Vinod Verma", "Kamla Devi Sharma"}
-    assert len(venue.tables) == 40 and len(venue.of("heater")) == 4 and len(venue.of("entrance")) == 2
+    assert len(venue.tables) == 40 and len(venue.of("heater")) == 5 and len(venue.of("entrance")) == 2
 
 
 @pytest.fixture(scope="module")

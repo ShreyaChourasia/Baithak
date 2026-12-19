@@ -331,6 +331,12 @@
       "y": 27
     },
     {
+      "kind": "heater",
+      "label": "Heater 5",
+      "x": 23.75,
+      "y": 9
+    },
+    {
       "kind": "entrance",
       "label": "Main entrance",
       "x": 30,

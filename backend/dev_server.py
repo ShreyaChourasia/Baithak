@@ -56,6 +56,7 @@ def public(ev) -> dict:
     """What the planner UI gets: no phone numbers, plus derived table scores and the heat grid."""
     return {**{k: v for k, v in ev.items() if k not in ("guests", "rules")}, "rules": rule_texts(ev),
             "guests": [{k: v for k, v in g.items() if k != "phone"} for g in ev["guests"]],
+            "weights": {**asdict(Weights()), **ev.get("weights", {})},   # older events get new goals' defaults
             "derived": derived(ev["venue"]), "steps": [dict(id=i, label=l) for i, l in STEPS]}
 
 
@@ -109,6 +110,14 @@ def put_venue(event_id: str, body: VenueIn):
     store(ev)
     notice = f"Keep the ramp clear for wheelchairs: moved {', '.join(moved)} off the ramp path." if moved else None
     return dict(venue=v, derived=derived(v), notice=notice)
+
+
+@app.put("/api/events/{event_id}/hold-late")
+def put_hold_late(event_id: str, body: dict):
+    ev = load(event_id)
+    ev["hold_late"] = bool(body.get("on"))
+    store(ev)
+    return dict(on=ev["hold_late"])
 
 
 @app.put("/api/events/{event_id}/weights")

@@ -5,6 +5,7 @@ from Lambda later. Locally, run_plan() runs them in order and reports progress.
 """
 from __future__ import annotations
 
+import math
 import time
 from dataclasses import asdict
 
@@ -67,10 +68,36 @@ def read_rules(event, **_):
     return [Rule(**{k: v for k, v in r.items() if k in keys}) for r in event.get("rules", []) if r.get("confirmed", True)]
 
 
-def solve_step(event, rules, stable: bool, **_):
+def held_seats(event) -> dict[str, int]:
+    """Option 'hold seats for late RSVPs': the guests who haven't replied plus 10%, never more than the free
+    seats, kept together at the tables nearest the main entrance, so a late family moves nobody."""
+    if not event.get("hold_late"):
+        return {}
+    guests = guests_of(event)
+    tables = event["venue"]["tables"]
+    pending = sum(g.party_size for g in guests if g.rsvp == "pending")
+    free = sum(t["capacity"] for t in tables) - sum(g.seats for g in guests if g.confirmed)
+    want = min(free, math.ceil(pending * 1.1))
+    doors = [f for f in event["venue"]["features"] if f["kind"] == "entrance"]
+    door = next((f for f in doors if "main" in (f.get("label") or "").lower()), doors[0] if doors else None)
+    if want <= 0 or not door:
+        return {}
+    held = {}
+    for t in sorted(tables, key=lambda t: math.hypot(t["x"] - door["x"], t["y"] - door["y"])):
+        if want <= 0:
+            break
+        held[t["id"]] = n = min(t["capacity"], want)
+        want -= n
+    return held
+
+
+def solve_step(event, rules, stable: bool, held: dict[str, int] | None = None, **_):
     last_ok = next((p for p in reversed(event["plans"]) if p["status"] == "ok"), None)
     previous = last_ok["table_of"] if stable and last_ok else None
-    return solver.solve(guests_of(event), venue_from_dict(event["venue"]), rules,
+    venue = venue_from_dict(event["venue"])
+    for t in venue.tables:
+        t.capacity -= (held or {}).get(t.id, 0)
+    return solver.solve(guests_of(event), venue, rules,
                         Weights(**event.get("weights", {})), previous=previous, locks=event.get("locks", {}),
                         time_limit=event.get("time_limit", 10))
 
@@ -124,7 +151,7 @@ def rule_proofs(event, table_of: dict) -> dict[str, str]:
             for r in event["rules"]}
 
 
-def save(event, result, diff, kind, **_):
+def save(event, result, diff, kind, held: dict[str, int] | None = None, **_):
     plan = dict(
         version=len(event["plans"]) + 1, created_at=time.time(), kind=kind, status=result.status,
         message=result.message, table_of=result.table_of, seats={g: list(v) for g, v in result.seats.items()},
@@ -133,6 +160,7 @@ def save(event, result, diff, kind, **_):
         rules_satisfied=list(result.rules_satisfied), rule_status=result.rule_status,
         conflicts=result.conflicts, solve_ms=result.solve_ms, diff=diff,
         story=story(event, result.table_of) if result.status == "ok" else [],
+        held=held or {},
         rule_proof=rule_proofs(event, result.table_of) if result.status == "ok" else {},
     )
     event["plans"].append(plan)
@@ -146,8 +174,9 @@ def run_plan(event, stable=False, on_step=lambda step: None) -> dict:
     on_step("read_rules")
     rules = read_rules(event)
     on_step("solve")
-    result = solve_step(event, rules, stable)
+    held = held_seats(event)
+    result = solve_step(event, rules, stable, held)
     on_step("explain")
     d = explain(event, result)
     on_step("save")
-    return save(event, result, d, "replan" if stable else "plan")
+    return save(event, result, d, "replan" if stable else "plan", held)

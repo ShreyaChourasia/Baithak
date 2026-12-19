@@ -140,7 +140,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
                 </button>
               ))}
             </div>
-            <Legend lens={lens} />
+            <Legend lens={lens} held={Object.values(plan?.held ?? {}).reduce((a, b) => a + b, 0)} />
           </div>
           <VenueMap lens={lens} focusRule={focusRule} zoomTo={zoomTo} venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing} rules={ev.rules}
                     highlight={highlight} selectedGuest={why ?? undefined} onSelectGuest={id => { setWhy(id); setSheet(true) }}
@@ -170,6 +170,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
                   <details className="targets">
                     <summary>What matters most <span className="faint">sets the targets above</span></summary>
                     <Goals ev={ev} onChange={w => { setEv({ ...ev, weights: w }); if (plan) setStale('Goals changed. Plan again to apply them.') }} />
+                    <HoldLate ev={ev} onChange={on => { setEv({ ...ev, hold_late: on }); if (plan) setStale('Plan again to hold the seats.') }} />
                   </details>
                   <SeatCheck ev={ev} />
                   <div className="tabs" role="tablist" aria-label="Panel">
@@ -257,6 +258,9 @@ const GOALS: { key: keyof Weights; label: string; min?: number; ends?: [string, 
   { key: 'quiet', label: 'Elders away from the speakers' },
   { key: 'groups', label: 'Friends and same-language guests together' },
   { key: 'vip_stage', label: 'Parents and grandparents near the stage' },
+  { key: 'elder_stage', label: 'Elders in the front rows, to see the pheras' },
+  { key: 'washroom', label: 'Elders, wheelchair users and parents of babies near the washrooms' },
+  { key: 'buffet_calm', label: 'Elders, babies and hearing support away from the buffet queue' },
   { key: 'side_mix', label: "Bride's and groom's sides", min: -10, ends: ['Keep apart', 'Mix them'] },
 ]
 
@@ -285,6 +289,20 @@ function Goals({ ev, onChange }: { ev: WeddingEvent; onChange: (w: Weights) => v
         </label>
       ))}
     </section>
+  )
+}
+
+/** Option: keep a block of seats by the main entrance for guests who haven't replied. */
+function HoldLate({ ev, onChange }: { ev: WeddingEvent; onChange: (on: boolean) => void }) {
+  const pending = ev.guests.filter(g => g.rsvp === 'pending').reduce((n, g) => n + g.party_size, 0)
+  if (!pending) return null
+  return (
+    <label className="check hold-late">
+      <input type="checkbox" checked={!!ev.hold_late}
+             onChange={async e => { const on = e.target.checked; onChange(on); await api.holdLate(ev.id, on).catch(() => onChange(!on)) }} />
+      <span>Hold the free seats for the {pending} guests who haven&apos;t replied, together by the main entrance
+        <span className="faint small"> (their reply then moves nobody)</span></span>
+    </label>
   )
 }
 
@@ -449,6 +467,7 @@ function TableDetail({ id, ev, plan, guests, derived, onClose, onWhy }: {
         </ul>
       )}
       {list.length > 0 && !special && <p className="small faint">Seated with family; no special needs at this table.</p>}
+      {(plan.held?.[id] ?? 0) > 0 && <p className="small held-note">{plan.held![id]} seats held for late RSVPs</p>}
       {list.length === 0
         ? <p className="muted">Nobody here in this plan.</p>
         : <ol className="seat-list">
@@ -510,7 +529,7 @@ function Progress({ ev, run, onRetry, onDismiss }: { ev: WeddingEvent; run: Run;
 const LENSES: [Lens, string][] = [['warmth', 'Warmth'], ['sides', 'Sides'], ['needs', 'Needs'], ['rules', 'Rules']]
 
 /** The key for the active lens only, with the same icons the map uses, plus the venue features. */
-function Legend({ lens }: { lens: Lens }) {
+function Legend({ lens, held }: { lens: Lens; held: number }) {
   const sym = (k: string) => (
     <svg viewBox="0 0 1 1" className="lg lg-sym" aria-hidden="true"><circle cx=".5" cy=".5" r=".5" fill={NEED_FILL[k]} /><SymbolMark sym={k} /></svg>
   )
@@ -530,6 +549,7 @@ function Legend({ lens }: { lens: Lens }) {
       <li className="lg-sep" aria-hidden="true" />
       <li>{feat('heater', '#d97706')}Heater</li><li>{feat('speaker', '#55606e')}Speaker</li>
       <li>{feat('entrance', '#3f6f96')}Entrance</li><li>{feat('washroom', '#7c6f64')}Washrooms</li><li>{feat('buffet', '#7c6f64')}Buffet</li>
+      {held > 0 && <li><span className="lg lg-held" />Held for late RSVPs ({held})</li>}
     </ul>
   )
 }

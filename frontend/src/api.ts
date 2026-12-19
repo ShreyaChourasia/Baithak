@@ -15,10 +15,12 @@ export type Plan = {
   conflicts: { key: string; text: string; relax: { action: string; label: string }[] }[]
   rule_status: Record<string, boolean>
   story?: string[]
+  held?: Record<string, number>
   rule_proof?: Record<string, string>
   solve_ms: number; diff: { added: string[]; removed: string[]; moved: [string, string, string][]; rules_broken: number } | null
 }
-export type Weights = { warmth: number; quiet: number; groups: number; side_mix: number; vip_stage: number; keep_apart: number }
+export type Weights = { warmth: number; quiet: number; groups: number; side_mix: number; vip_stage: number; keep_apart: number
+  washroom: number; elder_stage: number; buffet_calm: number }
 export type SavedRule = { id: string; type: string; guests: string[]; tables: string[]; hard: boolean; strict: boolean; side: string | null; source_text: string; text: string }
 export type Candidate = { id: string; label: string; detail: string; score: number; members?: string[] }
 export type Slot = { mention: string; kind: 'guest' | 'group'; candidates: Candidate[]; selected: string[] }
@@ -26,7 +28,7 @@ export type Draft = { type: string; hard: boolean; strict: boolean; side: string
 export type Parsed = { draft?: Draft; summary?: string; missing?: string[]; ai: boolean; ai_note: string | null; error?: string }
 export type WeddingEvent = {
   id: string; token: string; name: string; guests: Guest[]; venue: Venue; rules: SavedRule[]; weights: Weights
-  locks: Record<string, string>; plans: Plan[]; derived: Derived; steps: { id: string; label: string }[]
+  locks: Record<string, string>; hold_late?: boolean; plans: Plan[]; derived: Derived; steps: { id: string; label: string }[]
 }
 export type Run = { id: string; step: string; status: 'running' | 'done' | 'error'; error: string | null; plan: Plan | null }
 export type ImportIssue = { row: number; name?: string; message: string }
@@ -65,6 +67,7 @@ export const api = {
   patchRule: (id: string, rid: string, patch: Partial<SavedRule>) => call<SavedRule[]>(`/events/${id}/rules/${rid}`, json('PATCH', patch)),
   deleteRule: (id: string, rid: string) => call<SavedRule[]>(`/events/${id}/rules/${rid}`, { method: 'DELETE' }),
   rsvp: (id: string, guest_ids: string[], rsvp: string) => call<{ changed: number; guests: Guest[] }>(`/events/${id}/rsvp`, json('POST', { guest_ids, rsvp })),
+  holdLate: (id: string, on: boolean) => call<{ on: boolean }>(`/events/${id}/hold-late`, json('PUT', { on })),
   search: (id: string, q: string) => call<{ id: string; name: string; detail: string; table: string | null }[]>(`/events/${id}/search?q=${encodeURIComponent(q)}`),
   why: (id: string, gid: string) => call<{ line: string | null }>(`/events/${id}/why/${gid}`),
   plan: (id: string, stable = false) => call<Run>(`/events/${id}/plan`, json('POST', { stable })),

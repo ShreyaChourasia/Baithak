@@ -80,3 +80,27 @@ def test_guest_search_tolerates_typos_and_question_words():
     assert hits and hits[0]["name"] == "Rakesh Sharma"
     assert hits[0]["table"] is None                     # not planned yet
     assert client.get(f"/api/events/{ev['id']}/search", params={"q": "kahan"}).json() == []
+
+
+def test_held_seats_sit_together_by_the_main_entrance_and_stay_empty():
+    from backend import workflow
+    ev = client.post("/api/events/demo").json()
+    event = dev_server.events[ev["id"]]
+    assert workflow.held_seats(event) == {}                      # off unless asked
+    client.put(f"/api/events/{ev['id']}/hold-late", json={"on": True})
+    held = workflow.held_seats(event)
+    guests = workflow.guests_of(event)
+    free = sum(t["capacity"] for t in event["venue"]["tables"]) - sum(g.seats for g in guests if g.confirmed)
+    assert 0 < sum(held.values()) <= free and len(held) <= 2
+    event["time_limit"] = 3
+    plan = workflow.run_plan(event)
+    for t, n in held.items():
+        cap = next(x["capacity"] for x in event["venue"]["tables"] if x["id"] == t)
+        used = sum(next(g.seats for g in guests if g.id == gid) for gid in plan["tables"].get(t, []))
+        assert used <= cap - n
+    assert plan["held"] == held
+    for g in event["guests"]:                                   # the Kapoors reply late: they take held seats
+        if "Kapoor" in g["name"]:
+            g["rsvp"] = "yes"
+    again = workflow.run_plan(event, stable=True)
+    assert len(again["diff"]["added"]) == 5 and len(again["diff"]["moved"]) <= 2
