@@ -25,6 +25,8 @@ Needs boto3 (`pip install -e ".[api]"`).
 Amplify proxies `/api/*` to API Gateway, so the browser only talks to the site's own domain (no CORS).
 Custom domain `baithak.parthg.me`: attached with `aws amplify create-domain-association`; Cloudflare holds 2 DNS-only CNAMEs (the subdomain and the certificate check). Keep both.
 
+ECR keeps only the 3 newest images per function (lifecycle policy set once on the two SAM-managed repos; each deploy pushes a ~280 MB image).
+
 ## Check it
 - `GET <ApiUrl>/api/runtime` returns `{"where": "aws", ...}`.
 - Open `WebUrl` → Try the demo wedding → Plan seating. Step Functions console → `baithak-Plan` shows the run graph.

@@ -116,3 +116,63 @@ def test_runtime_is_honest_and_runs_report_step_timings():
         run = client.get(f"/api/runs/{run['id']}").json()
     assert set(run["timings"]) == {"validate", "read_rules", "solve", "explain", "save"}
     assert run["timings"]["solve"] >= 1000          # the solver really ran
+
+
+def fast_demo():
+    """The Play demo event with a smaller solver budget so tests stay quick (still the same plan every run)."""
+    ev = client.post("/api/events/demo?play=true").json()
+    dev_server.events[ev["id"]]["time_limit"] = 4
+    return ev
+
+
+def plan_now(eid, stable=False):
+    run = client.post(f"/api/events/{eid}/plan", json={"stable": stable}).json()
+    while run["status"] == "running":
+        time.sleep(0.2)
+        run = client.get(f"/api/runs/{run['id']}").json()
+    assert run["status"] == "done", run["error"]
+    return run["plan"]
+
+
+def test_guest_finder_shows_only_the_guests_own_table():
+    ev = fast_demo()
+    tok = ev["token"]
+    assert client.get(f"/api/find/{tok}?q=Rakesh").json()["ready"] is False        # no plan yet
+    plan_now(ev["id"])
+    for q in ["Raakesh Sharmaa", "राकेश शर्मा"]:                                     # typo and Hindi
+        out = client.get(f"/api/find/{tok}", params={"q": q}).json()
+        assert out["matches"][0]["name"] == "Rakesh Sharma" and out["matches"][0]["family"] == "Sharma"
+        assert set(out["matches"][0]) == {"name", "family", "table", "table_id"}   # nothing else about anyone
+        assert len(out["matches"]) <= 5 and "guests" not in out and "phone" not in str(out)
+    assert client.get(f"/api/find/{tok}?q=zz").json()["matches"] == []
+    assert client.get("/api/find/not-a-token?q=Rakesh").status_code == 404
+
+
+def test_play_demo_gives_the_same_plan_every_run():
+    plans = []
+    for _ in range(2):
+        ev = fast_demo()
+        plans.append(plan_now(ev["id"])["table_of"])
+    assert plans[0] == plans[1]
+
+
+def test_caterer_csv_drag_check_and_lock():
+    ev = fast_demo()
+    eid = ev["id"]
+    assert client.get(f"/api/events/{eid}/export.csv").status_code == 409
+    gid = {g["name"]: g["id"] for g in ev["guests"]}
+    a, b = gid["Rakesh Sharma"], gid["Vinod Verma"]
+    client.post(f"/api/events/{eid}/rules", json={"draft": dict(
+        type="keep_apart", hard=True, strict=False, side=None, tables=[], source_text="",
+        slots=[dict(mention="a", kind="guest", candidates=[], selected=[a]),
+               dict(mention="b", kind="guest", candidates=[], selected=[b])])})
+    plan = plan_now(eid)
+    rows = client.get(f"/api/events/{eid}/export.csv").text.strip().splitlines()
+    assert rows[0] == '"Table","Guest","Diet","Language","Needs"' and len(rows) == len(plan["seats"]) + 1
+    other = plan["table_of"][b]
+    check = client.post(f"/api/events/{eid}/check-move", json={"guest_id": a, "table": other}).json()
+    assert len(check["broken"]) == 1 and "Rakesh Sharma" in check["broken"][0]
+    free = next(t["id"] for t in ev["venue"]["tables"] if t["id"] not in (other, plan["table_of"][a]))
+    assert client.put(f"/api/events/{eid}/locks", json={"guest_id": "G003", "table": free}).json()["locks"] == {"G003": free}
+    assert plan_now(eid, stable=True)["table_of"]["G003"] == free                 # the next plan respects it
+    assert client.put(f"/api/events/{eid}/locks", json={"guest_id": "G003"}).json()["locks"] == {}

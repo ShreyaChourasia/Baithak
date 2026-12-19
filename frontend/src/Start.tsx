@@ -4,8 +4,8 @@ import VenueMap from './VenueMap'
 import Toran from './components/Toran'
 import './start.css'
 
-export default function Start({ onOpen }: { onOpen: (id: string) => void }) {
-  const [busy, setBusy] = useState<'demo' | 'upload' | null>(null)
+export default function Start({ onOpen }: { onOpen: (id: string, play?: boolean) => void }) {
+  const [busy, setBusy] = useState<'demo' | 'upload' | 'play' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [backdrop, setBackdrop] = useState<{ venue: Venue; derived: Derived } | null>(null)
@@ -16,6 +16,10 @@ export default function Start({ onOpen }: { onOpen: (id: string) => void }) {
   const demo = async () => {
     setBusy('demo'); setError(null)
     try { onOpen((await api.demo()).id) } catch (e) { setError((e as Error).message); setBusy(null) }
+  }
+  const play = async () => {
+    setBusy('play'); setError(null)
+    try { onOpen((await api.demo(true)).id, true) } catch (e) { setError((e as Error).message); setBusy(null) }
   }
   const upload = async (f: File) => {
     setBusy('upload'); setError(null); setResult(null)
@@ -48,6 +52,9 @@ export default function Start({ onOpen }: { onOpen: (id: string) => void }) {
           </button>
           <button className="btn btn-lg" onClick={() => file.current?.click()} disabled={!!busy}>
             {busy === 'upload' ? 'Reading your list…' : 'Upload your guest list'}
+          </button>
+          <button className="btn btn-quiet btn-lg" onClick={play} disabled={!!busy}>
+            {busy === 'play' ? 'Starting…' : '▶ Play demo'}
           </button>
           <input ref={file} type="file" accept=".csv,.xlsx" hidden
                  onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = '' }} />
