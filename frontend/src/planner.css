@@ -487,3 +487,8 @@ button.diff-num:hover { color: var(--marigold-ink); }
 @media (prefers-reduced-motion: reduce) { .busy-bar .now { animation: none; } }
 .rule-actions { margin-left: auto; display: inline-flex; gap: 0; }
 .rule-meta .rule-actions .btn-quiet { margin-left: 0; padding: 0 7px; }
+.story { margin-top: 10px; padding-top: 12px; border-top: 1px dashed #f1d9b0; display: grid; gap: 6px; }
+.story h3 { font: 400 1.1rem var(--display); color: var(--ink); }
+.story ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 0.95rem; }
+.story li { padding-left: 18px; position: relative; }
+.story li::before { content: ""; position: absolute; left: 2px; top: 0.55em; width: 8px; height: 8px; border-radius: 50%; background: var(--marigold); box-shadow: 0 0 0 3px var(--marigold-soft); }

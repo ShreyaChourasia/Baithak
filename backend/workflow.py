@@ -79,6 +79,39 @@ def explain(event, result, **_):
     return d
 
 
+def story(event, table_of: dict) -> list[str]:
+    """Plain facts about a finished plan, every number counted from the seating itself. Never invented."""
+    venue = venue_from_dict(event["venue"])
+    sc = solver.table_scores(venue)
+    zones = solver.rule_zones(venue, sc)
+    adj = solver.adjacency(venue)
+    seated = [g for g in event["guests"] if g["id"] in table_of]
+    warm = lambda g: table_of[g["id"]] in zones["near_heater"]
+    out = []
+
+    def share(items, test, what, where):
+        if not items:
+            return
+        n = sum(1 for g in items if test(g))
+        out.append(f"{'All ' if n == len(items) else f'{n} of '}{len(items)} {what} {where}")
+
+    share([g for g in seated if g.get("age") is not None and g["age"] >= 75], warm, "elders (75+)", "sit right by a heater")
+    share([g for g in seated if g.get("age") is not None and g["age"] <= 1], warm, "babies", "sit right by a heater")
+    share([g for g in seated if "wheelchair" in g.get("tags", [])], lambda g: sc[table_of[g["id"]]].accessible,
+          "wheelchair guests", "are on the ramp path")
+    names = {g["id"]: g["name"].split()[0] for g in seated}
+    for r in event["rules"]:
+        ids = [i for i in r["guests"] if i in table_of]
+        if r["type"] == "keep_apart" and len(ids) == 2:
+            n = solver.scores.hops(adj, table_of[ids[0]]).get(table_of[ids[1]])
+            if n:
+                out.append(f"{names[ids[0]]} and {names[ids[1]]} are {n} {'table' if n == 1 else 'tables'} apart")
+        elif r["type"] == "keep_together" and len(ids) > 3:
+            t = len({table_of[i] for i in ids})
+            out.append(f"The {len(ids)} guests you asked to keep together share {t} {'table' if t == 1 else 'neighbouring tables'}")
+    return out
+
+
 def save(event, result, diff, kind, **_):
     plan = dict(
         version=len(event["plans"]) + 1, created_at=time.time(), kind=kind, status=result.status,
@@ -87,6 +120,7 @@ def save(event, result, diff, kind, **_):
         reasons={g: [{**r, "text": solver.reason_text(r)} for r in rs] for g, rs in result.reasons.items()},
         rules_satisfied=list(result.rules_satisfied), rule_status=result.rule_status,
         conflicts=result.conflicts, solve_ms=result.solve_ms, diff=diff,
+        story=story(event, result.table_of) if result.status == "ok" else [],
     )
     event["plans"].append(plan)
     return plan

@@ -46,3 +46,18 @@ def test_rule_parse_confirm_and_plan_keeps_it(monkeypatch):
     built = dict(type="at_table", hard=True, strict=False, side=None, tables=["T3"], source_text="",
                  slots=[dict(mention="chosen guests", kind="guest", candidates=[], selected=[ev["guests"][0]["id"]])])
     assert "Table 3" in client.post(f"/api/events/{ev['id']}/rules", json={"draft": built}).json()[0]["text"]
+
+
+
+def test_plan_story_is_counted_from_the_seating():
+    from backend import workflow
+    ev = client.post("/api/events/demo").json()
+    event = dev_server.events[ev["id"]]
+    assert workflow.story(event, {}) == []
+    wheel = [g for g in event["guests"] if "wheelchair" in g["tags"]]
+    ramp = next(t for t, s in ev["derived"]["tables"].items() if s["accessible"])
+    cold = next(t for t, s in ev["derived"]["tables"].items() if not s["accessible"])
+    seated = {g["id"]: ramp for g in wheel}
+    assert f"All {len(wheel)} wheelchair guests are on the ramp path" in workflow.story(event, seated)
+    seated[wheel[0]["id"]] = cold
+    assert f"{len(wheel) - 1} of {len(wheel)} wheelchair guests are on the ramp path" in workflow.story(event, seated)

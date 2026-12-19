@@ -261,7 +261,7 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
   const free = ev.venue.tables.filter(t => !(plan.tables[t.id]?.length)).length
   const s = plan.scores
   const rows: [string, string][] = [
-    ['Elders and babies at warm tables', `${s.fairness}%`],
+    ['Elders and babies in the warmer half', `${s.fairness}%`],
     ['Elders away from the speakers', `${s.quiet}%`],
     ['Friends sitting with a friend', `${s.groups}%`],
     ['Tables mixing both sides', `${s.side_mix}%`],
@@ -286,6 +286,17 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
           </div>
         ))}
       </dl>
+      {(plan.story?.length ?? 0) > 0 && (
+        <div className="story">
+          <h3>Story of this plan</h3>
+          <ul>
+            {plan.story!.map((line, i) => (
+              <motion.li key={line} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
+                         transition={{ duration: 0.3, delay: 0.5 + i * 0.08, ease: [0.16, 1, 0.3, 1] }}>{line}</motion.li>
+            ))}
+          </ul>
+        </div>
+      )}
     </motion.section>
   )
 }
