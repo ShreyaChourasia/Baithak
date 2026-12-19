@@ -3,7 +3,7 @@ import time
 
 import pytest
 
-from solver import diff, rule_zones, solve, table_scores
+from solver import Rule, diff, rule_zones, solve, table_scores
 
 
 def test_seed_counts(seed):
@@ -72,3 +72,13 @@ def test_same_input_same_plan(seed):
     b = solve(guests, venue, rules, time_limit=3)
     assert a.status == b.status == "ok"
     assert a.table_of == b.table_of
+
+
+def test_play_demo_rules_find_a_plan(seed):
+    """Play demo types "keep all the college friends together", which picks both sides' 16 college friends."""
+    guests, venue, rules = seed
+    college = [g.id for g in guests if g.confirmed and any(x.endswith("college") for x in g.groups)]
+    assert len(college) == 16
+    demo = [*rules[:2], Rule("R3", "keep_together", college, source_text="keep all the college friends together")]
+    res = solve(guests, venue, demo)
+    assert res.status == "ok" and res.rules_satisfied == (3, 3)

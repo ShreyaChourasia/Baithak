@@ -96,7 +96,7 @@ def _split(members: list[Guest], k: int) -> list[list[Guest]]:
     return chunks
 
 
-DET_PER_SECOND = 0.2
+DET_PER_SECOND = 1.0   # below this the seed wedding with the demo's 16-friend rule finds no first plan
 # Let these strategies propagate bounds at the root. Spend the search budget on
 # reduced costs and the symmetry-aware LP, keeping CP-SAT's portfolio order.
 _ROOT_ONLY = ("quick_restart", "quick_restart_no_lp", "default_lp", "pseudo_costs",
