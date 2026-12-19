@@ -22,7 +22,10 @@ type Props = {
   onSelectTable?: (id: string | null) => void
   onVenueChange?: (v: Venue) => void
   rules?: SavedRule[]
+  lens?: Lens
+  focusRule?: string | null        // Rules lens: show just this rule
 }
+export type Lens = 'warmth' | 'sides' | 'needs' | 'rules'
 type View = { x: number; y: number; w: number; h: number }
 
 /** The symbol a guest's dot carries, most important first. */
@@ -33,7 +36,6 @@ function symbolOf(g: Guest): 'wheelchair' | 'hearing' | 'infant' | 'elder' | nul
   if (g.age !== null && g.age >= 75) return 'elder'
   return null
 }
-const SIDE_FILL: Record<string, string> = { bride: '#d6336c', groom: '#12897b', none: '#7f6e60' }
 
 /** White marks drawn in a 0..1 box, so they ride along with the dot wherever it is animated to. */
 export function SymbolMark({ sym }: { sym: string }) {
@@ -43,12 +45,13 @@ export function SymbolMark({ sym }: { sym: string }) {
   if (sym === 'wheelchair') return <><circle cx=".5" cy=".55" r=".22" {...st} strokeWidth={0.09} /><path d="M.5 .2 v.35 h.18" {...st} strokeWidth={0.09} /></>
   return <path d="M.4 .28 q.16 .22 0 .44 M.56 .2 q.26 .3 0 .6" {...st} strokeWidth={0.09} />
 }
+export const NEED_FILL: Record<string, string> = { elder: '#7a3f8f', infant: '#c2410c', wheelchair: '#1d4ed8', hearing: '#0f766e' }
 function DotPatterns() {
-  return <>{Object.entries(SIDE_FILL).flatMap(([side, fill]) => ['elder', 'infant', 'wheelchair', 'hearing'].map(sym => (
-    <pattern key={`${side}-${sym}`} id={`dp-${side}-${sym}`} patternContentUnits="objectBoundingBox" width="1" height="1">
+  return <>{Object.entries(NEED_FILL).map(([sym, fill]) => (
+    <pattern key={sym} id={`dp-${sym}`} patternContentUnits="objectBoundingBox" width="1" height="1">
       <circle cx=".5" cy=".5" r=".5" fill={fill} /><SymbolMark sym={sym} />
     </pattern>
-  )))}</>
+  ))}</>
 }
 
 /** Table ring colour from warmth: cool slate when draughty, through sand, to amber by a heater. */
@@ -118,7 +121,7 @@ function heatImages(heat: Derived['heat']) {
   return { warm: warm.big.toDataURL(), cold: cold.big.toDataURL() }
 }
 
-export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange, rules }: Props) {
+export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange, rules, lens = 'warmth', focusRule }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
@@ -138,7 +141,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
   const v = draft ?? venue
   const heat = useMemo(() => heatImages(derived.heat), [derived.heat])
   const W = v.width, H = v.height
-  const fit: View = { x: -3, y: -3, w: W + 6, h: H + 6 }
+  const fit: View = { x: -3, y: -3, w: W + 6, h: H + 7.5 }   // a little extra below for the entrance label
   const [view, setView] = useState<View | null>(null)          // null = fit to screen
   const vb = view ?? fit
   const k = box.w ? Math.min(box.w / vb.w, box.h / vb.h) : 0
@@ -293,6 +296,11 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
       : highlight?.size ? highlight.has(d.g.id)
       : selectedTable ? d.tid === selectedTable : true
   const focusTables = !!selectedTable && !editing
+  // Lenses: only the active lens gets colour
+  const shownRules = (rules ?? []).filter(r => !focusRule || r.id === focusRule)
+  const ruleGuests = new Set(shownRules.flatMap(r => r.guests))
+  const inLens = (g: Guest) => lens === 'needs' ? !!symbolOf(g) : lens === 'rules' ? ruleGuests.has(g.id) : true
+  const needR = Math.max(DOT_R, k ? 7 / k : DOT_R)     // 14 px across
 
   // Where guests walk in from: the main entrance
   const door = (() => {
@@ -371,7 +379,8 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
   }, [plan, prevPlan, tablesById])  // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div ref={wrap} className={`map${editing ? ' map-editing' : ''}${dim ? ' map-dim' : ''}`}>
+    <div ref={wrap} className={`map lens-${lens}${editing ? ' map-editing' : ''}${dim ? ' map-dim' : ''}`}
+         style={{ '--u': k ? 1 / k : 0.07 } as React.CSSProperties}>
       <Snow />
       {editing && (
         <div className="map-tools" role="toolbar" aria-label="Venue editor">
@@ -410,7 +419,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
         <rect x="0.45" y="0.45" width={W - 0.9} height={H - 0.9} rx="0.4" className="tent-seam" />
         <image href={heat.warm} x="0" y="0" width={W} height={H} preserveAspectRatio="none" className="heat"
                mask={heaters.length ? 'url(#bk-heat-reveal)' : undefined} />
-        <image href={heat.cold} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
+        <image href={heat.cold} x="0" y="0" width={W} height={H} preserveAspectRatio="none" className="heat-cold" />
 
         <TentDressing W={W} H={H} entrances={v.features.filter(f => f.kind === 'entrance')} />
         {v.features.map((f, i) => (
@@ -450,13 +459,20 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
         <g ref={trailLayer} className="trails" />
         <g ref={dotLayer} className={`dots${highlight?.size && !family ? ' hl-mode' : ''}`}>
           {dots.map(d => (
-            <circle key={d.key} data-key={d.key} cx={d.x} cy={d.y} r={DOT_R}
-                    style={!d.ghost && symbolOf(d.g) ? { fill: `url(#dp-${d.g.side || 'none'}-${symbolOf(d.g)})` } : undefined}
+            <circle key={d.key} data-key={d.key} cx={d.x} cy={d.y} r={lens === 'needs' && !d.ghost && symbolOf(d.g) ? needR : DOT_R}
+                    style={lens === 'needs' && !d.ghost && symbolOf(d.g) ? { fill: `url(#dp-${symbolOf(d.g)})` } : undefined}
                     onPointerEnter={e => { if (e.pointerType === 'mouse') setHoverG(d.g.id) }} onPointerLeave={() => setHoverG(null)}
-                    className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}${focused(d) ? '' : ' dot-dim'}`}
+                    className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}${focused(d) ? '' : ' dot-dim'}${inLens(d.g) ? ' in-lens' : ' dot-out'}`}
                     onClick={e => { e.stopPropagation(); onSelectGuest?.(d.g.id) }}>
               {!d.ghost && <title>{d.g.name}{d.g.relation ? `, ${d.g.relation}` : ''}</title>}
             </circle>
+          ))}
+        </g>
+        {showDots && lens === 'rules' && <RuleLines rules={shownRules} dots={dots} adj={derived.adjacency} />}
+        <g className="fbadges">
+          {v.features.map((f, i) => BADGE[f.kind] && (
+            <FeatureBadge key={i} f={f} W={W} R={(box.w && box.w < 600 ? 9 : 15) / (k || 14)}
+                          onDown={e => startDrag(e, { kind: 'feature', i }, [f.x, f.y])} />
           ))}
         </g>
       </svg>
@@ -505,13 +521,16 @@ function Threads({ focus, dots, guests, rules, adj }: {
 
 /** Light snow outside the tent: it falls behind the SVG, so the tent floor hides it inside. */
 function Snow() {
-  const flakes = useMemo(() => Array.from({ length: 56 }, (_, i) => ({
-    left: `${(i * 37) % 100}%`, size: 3 + (i % 3), d: 9 + (i * 7) % 8, delay: -((i * 13) % 17), dx: ((i % 5) - 2) * 14,
+  const flakes = useMemo(() => Array.from({ length: 30 }, (_, i) => ({
+    left: `${(i * 37 + 3) % 100}%`, size: 8 + (i % 3) * 2, d: 16 + (i * 7) % 9, delay: -((i * 13) % 23), dx: ((i % 5) - 2) * 10,
   })), [])
   return (
     <div className="snow" aria-hidden="true">
       {flakes.map((f, i) => (
-        <span key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.d}s`, animationDelay: `${f.delay}s`, '--dx': `${f.dx}px` } as React.CSSProperties} />
+        <svg key={i} viewBox="-6 -6 12 12" width={f.size} height={f.size}
+             style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.d}s`, animationDelay: `${f.delay}s`, '--dx': `${f.dx}px` } as React.CSSProperties}>
+          <path d="M0-5V5M-4.33-2.5L4.33 2.5M-4.33 2.5L4.33-2.5M0-5l-1.2-1.2M0-5l1.2-1.2M0 5l-1.2 1.2M0 5l1.2 1.2" />
+        </svg>
       ))}
     </div>
   )
@@ -539,13 +558,12 @@ function FeatureMark({ f, selected, editing, onDown }: {
   if (f.kind === 'ramp' && f.points) {
     const pts = f.points.map(p => p.join(',')).join(' ')
     const [a, b] = [f.points[0], f.points[f.points.length - 1]]
-    const vertical = Math.abs(a[0] - b[0]) < Math.abs(a[1] - b[1])
-    const mid = [a[0] + (b[0] - a[0]) * 0.22, a[1] + (b[1] - a[1]) * 0.22]   // near the entrance end, clear of heaters
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+    const mid = [a[0] + (b[0] - a[0]) * 3.2 / L, a[1] + (b[1] - a[1]) * 3.2 / L]   // just inside the entrance end
     return (
       <g className={cls}>
         <polyline points={pts} className="ramp" />
-        <text x={mid[0] + (vertical ? 0.6 : 0)} y={mid[1] + (vertical ? 0 : -0.6)} className="f-label ramp-label"
-              transform={vertical ? `rotate(-90 ${mid[0] + 0.6} ${mid[1]})` : undefined}>Ramp path</text>
+        <text x={mid[0] + 0.7} y={mid[1]} className="f-label ramp-label">Ramp path</text>
         {editing && f.points.map((p, k) => (
           <circle key={k} cx={p[0]} cy={p[1]} r="0.7" className="handle" onPointerDown={e => onDown(e, k)} />
         ))}
@@ -557,50 +575,11 @@ function FeatureMark({ f, selected, editing, onDown }: {
     return (
       <g className={cls} onPointerDown={e => onDown(e)}>
         <rect x={f.x} y={f.y} width={f.w} height={f.h} rx="0.4" className="f-area" />
-        <text x={f.x + f.w / 2} y={f.y + f.h / 2} className="f-label"
-              transform={f.h > f.w * 2 ? `rotate(-90 ${f.x + f.w / 2} ${f.y + f.h / 2})` : undefined}>{f.label}</text>
       </g>
     )
   }
-  if (f.kind === 'heater') {
-    return (
-      <g className={cls} onPointerDown={e => onDown(e)}>
-        <circle cx={f.x} cy={f.y} r="2.6" fill="url(#bk-glow)" className="heater-glow" />
-        {/* a patio heater seen from the front: reflector hood, glowing column, pole, base */}
-        <g className="heater-icon" transform={`translate(${f.x} ${f.y})`}>
-          <path d="M-0.75 -0.95 L0.75 -0.95 L0.42 -0.7 L-0.42 -0.7 Z" className="heater-hood" />
-          <rect x="-0.2" y="-0.7" width="0.4" height="0.75" rx="0.12" className="heater-flame" />
-          <rect x="-0.06" y="0.05" width="0.12" height="0.6" className="heater-pole" />
-          <ellipse cx="0" cy="0.72" rx="0.42" ry="0.14" className="heater-pole" />
-        </g>
-        {editing && <circle cx={f.x} cy={f.y} r="1.1" className="hit" />}
-      </g>
-    )
-  }
-  if (f.kind === 'entrance') {
-    return (
-      <g className={cls} onPointerDown={e => onDown(e)}>
-        <circle cx={f.x} cy={f.y} r="0.9" className="entrance" />
-        <text x={f.x} y={f.y} className="f-label entrance-label"
-              {...entranceLabel(f)}>{f.label}</text>
-        {editing && <circle cx={f.x} cy={f.y} r="1.2" className="hit" />}
-      </g>
-    )
-  }
-  if (f.kind === 'speaker') {
-    return (
-      <g className={cls} onPointerDown={e => onDown(e)}>
-        <rect x={f.x - 0.5} y={f.y - 0.4} width="1" height="0.8" rx="0.15" className="speaker" />
-        {editing && <circle cx={f.x} cy={f.y} r="1.1" className="hit" />}
-      </g>
-    )
-  }
-  return (
-    <g className={cls} onPointerDown={e => onDown(e)}>
-      <circle cx={f.x} cy={f.y} r="0.5" className="f-area" />
-      <text x={f.x} y={f.y + 1.3} className="f-label">{f.label}</text>
-    </g>
-  )
+  if (f.kind === 'heater') return <circle cx={f.x} cy={f.y} r="2.6" fill="url(#bk-glow)" className="heater-glow" />
+  return null   // speakers, entrances: drawn as badges
 }
 
 /** Fabric valance and fairy lights along the top, wind drifting in at each entrance. */
@@ -652,10 +631,70 @@ function Mandap({ f, cls, onDown }: { f: Feature; cls: string; onDown: (e: React
 }
 
 /** Put an entrance label inside the tent, beside the door, so it never sits on the ramp or a wall. */
-function entranceLabel(f: Feature) {
-  const at = (dx: number, dy: number, textAnchor: 'start' | 'middle' | 'end') => ({ dx, dy, style: { textAnchor } })
-  if (f.x > 50) return { x: f.x + 1.6, dy: 0, transform: `rotate(90 ${f.x + 1.6} ${f.y})`, style: { textAnchor: 'middle' as const } }  // along the outside of the wall
-  if (f.y > 30) return at(1.2, -1.5, 'start')
-  if (f.x < 10) return at(1.4, -1.4, 'start')
-  return at(0, 1.6, 'middle')
+
+/** Venue features as one badge style: a round icon with a white halo and a label that is always shown. */
+const BADGE: Record<string, { name: string; color: string }> = {
+  heater: { name: 'Heater', color: '#d97706' },
+  speaker: { name: 'Speaker', color: '#55606e' },
+  entrance: { name: 'Entrance', color: '#3f6f96' },
+  washroom: { name: 'Washrooms', color: '#7c6f64' },
+  buffet: { name: 'Buffet', color: '#7c6f64' },
+}
+
+/** White line icons on a 24-unit box centred at 0. */
+export function FeatureIcon({ kind, turn = 0 }: { kind: string; turn?: number }) {
+  const line = { fill: 'none', stroke: '#fff', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+  switch (kind) {
+    case 'heater':   // a flame
+      return <path d="M0 -8.5c3.6 3.6 5.8 6.3 5.8 9.6a5.8 5.8 0 0 1-11.6 0c0-2.4 1.3-4.3 2.9-5.8.2 2 1.1 3.2 2.2 3.8C-.9-3.6-.7-6.3 0-8.5z" fill="#fff" />
+    case 'speaker':  // a speaker with sound waves
+      return <g><path d="M-8-3h3.5l5-4.5v15l-5-4.5H-8z" fill="#fff" /><path d="M3.5-3.5a5 5 0 0 1 0 7M6.2-6.5a9 9 0 0 1 0 13" {...line} /></g>
+    case 'washroom': // a toilet sign: two figures
+      return <g fill="#fff"><circle cx="-4.2" cy="-6" r="2" /><rect x="-6.4" y="-3" width="4.4" height="10" rx="1.2" />
+        <circle cx="4.2" cy="-6" r="2" /><path d="M4.2-3.2l3.6 6.6H.6z M2.4 3.4h3.6V7H2.4z" /></g>
+    case 'buffet':   // a plate and a spoon
+      return <g><circle cx="-2" cy="0.5" r="6" {...line} /><circle cx="-2" cy="0.5" r="2.8" {...line} />
+        <path d="M7 -1.5V8" {...line} /><ellipse cx="7" cy="-4.5" rx="1.9" ry="3" fill="#fff" /></g>
+    case 'entrance': // an arrow into the tent
+      return <path d="M0-8l6.5 7H2.6V8h-5.2v-9h-3.9z" fill="#fff" transform={`rotate(${turn})`} />
+  }
+  return null
+}
+
+function FeatureBadge({ f, W, R, onDown }: { f: Feature; W: number; R: number; onDown: (e: React.PointerEvent) => void }) {
+  const b = BADGE[f.kind]
+  const x = f.x + (f.w || 0) / 2, y = f.y + (f.h || 0) / 2
+  // entrances: the arrow points into the tent, the label sits on the inside
+  const turn = f.kind !== 'entrance' ? 0 : f.x >= W - 1 ? -90 : f.x <= 1 ? 90 : f.y <= 1 ? 180 : 0
+  const side = f.kind === 'entrance' && f.x >= W - 1 ? 'end' : f.kind === 'entrance' && f.x <= 1 ? 'start' : 'below'
+  const name = f.kind === 'entrance' ? f.label || b.name : b.name
+  return (
+    <g className={`fbadge fb-${f.kind}`} onPointerDown={onDown}>
+      <circle cx={x} cy={y} r={R} fill={b.color} className="fb-dot" />
+      <g transform={`translate(${x} ${y}) scale(${(R * 1.25) / 24 * 2})`} aria-hidden="true"><FeatureIcon kind={f.kind} turn={turn} /></g>
+      <text className="fb-label" textAnchor={side === 'below' ? 'middle' : side}
+            x={side === 'below' ? x : side === 'end' ? x - R * 1.3 : x + R * 1.3}
+            y={side === 'below' ? y + R * 1.25 : y} dominantBaseline={side === 'below' ? 'hanging' : 'central'}>{name}</text>
+    </g>
+  )
+}
+
+/** Rules lens: every keep-apart pair joined by a dashed line saying how far apart they really sit. */
+function RuleLines({ rules, dots, adj }: {
+  rules: SavedRule[]; dots: { x: number; y: number; g: Guest; ghost: boolean; tid: string }[]; adj: Record<string, string[]>
+}) {
+  const at = Object.fromEntries(dots.filter(d => !d.ghost).map(d => [d.g.id, d]))
+  return (
+    <g className="rule-lines" aria-hidden="true">
+      {rules.filter(r => r.type === 'keep_apart').flatMap(r => {
+        const [a, b] = r.guests.map(id => at[id])
+        if (!a || !b) return []
+        const n = hops(adj, a.tid, b.tid)
+        return [<g key={r.id}>
+          <path d={`M${a.x} ${a.y} L${b.x} ${b.y}`} className="apart-line" />
+          {n > 0 && <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} className="apart-label">{n} {n === 1 ? 'table' : 'tables'} apart</text>}
+        </g>]
+      })}
+    </g>
+  )
 }

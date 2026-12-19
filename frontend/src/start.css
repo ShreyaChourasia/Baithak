@@ -11,18 +11,18 @@
 }
 .start-toran { position: absolute; top: 0; left: 0; right: 0; }
 .start-brand { position: absolute; top: 30px; left: clamp(24px, 6vw, 96px); }
-.start h1 em { font-style: normal; color: var(--marigold-ink); }
-.start-hi { font: 400 1.15rem var(--display); color: var(--rani-ink); }
-.lede { font-size: 1.133rem; color: var(--ink-2); max-width: 32rem; }
+.start h1 em { font-style: normal; color: var(--accent); }
+.start-hi { font: 400 var(--t-m) var(--display); color: var(--rani-ink); }
+.lede { font-size: var(--t-m); color: var(--ink-2); max-width: 32rem; }
 .start-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
 
 .notice { padding: 10px 14px; border-radius: var(--r); }
 .notice-error { background: var(--maroon); border: 1px solid var(--maroon-line); }
 
 .import-report { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow); }
-.import-report ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.933rem; color: var(--ink-2); }
+.import-report ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: var(--t-s); color: var(--ink-2); }
 .import-report .btn { justify-self: start; }
-.tag-bad, .tag-note { display: inline-block; min-width: 64px; margin-right: 8px; font-weight: 600; font-size: 0.8rem; }
+.tag-bad, .tag-note { display: inline-block; min-width: 64px; margin-right: 8px; font-weight: 600; font-size: var(--t-s); }
 .tag-bad { color: var(--danger); }
 .tag-note { color: var(--ink-3); }
 
@@ -30,7 +30,7 @@
   .start { grid-template-columns: 1fr; align-items: end; padding: 24px 20px 32px; }
   .start-map { inset: 0 0 45% 0; }
   .start-copy::before { inset: -60px -40px -40px -40px; }
-  h1 { font-size: 2.6rem; }
+  h1 { font-size: var(--t-xl); }
 }
 
 /* Entrance: headline, copy and actions rise in turn; the tent's tables pop in from the stage outwards */
@@ -43,5 +43,5 @@
 .start h1 em { display: inline-block; animation: warm-in 1.4s var(--ease-out) 500ms backwards; }
 @keyframes warm-in { from { color: var(--ink); } }
 .start-map { animation: fade 900ms var(--ease-out) 150ms backwards; }
-.start .lede { font-size: 1.2rem; }
-.start-hi { font-size: 1.3rem; }
+.start .lede { font-size: var(--t-l); }
+.start-hi { font-size: var(--t-l); }

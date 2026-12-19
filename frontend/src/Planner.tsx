@@ -4,7 +4,7 @@ import { api, type Derived, type Guest, type Plan, type Run, type Venue, type We
 import { DiffStrip, RsvpDialog } from './Rsvp'
 import Rules from './Rules'
 import { BrideGroom } from './components/BrideGroom'
-import VenueMap, { SymbolMark } from './VenueMap'
+import VenueMap, { FeatureIcon, NEED_FILL, SymbolMark, type Lens } from './VenueMap'
 import Toran from './components/Toran'
 import Why from './Why'
 import { familyLine } from './lib/names'
@@ -20,6 +20,8 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   const [saveError, setSaveError] = useState<string | null>(null)
   const [venueNotice, setVenueNotice] = useState<string | null>(null)
   const [why, setWhy] = useState<string | null>(null)
+  const [lens, setLens] = useState<Lens>('warmth')
+  const [focusRule, setFocusRule] = useState<string | null>(null)
   const [rsvpOpen, setRsvpOpen] = useState(false)
   const [diff, setDiff] = useState<{ label: string | null } | null>(null)
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
@@ -117,7 +119,18 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
 
       <main className="workspace">
         <section className="map-wrap" aria-label="Venue map">
-          <VenueMap venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing} rules={ev.rules}
+          <div className="lens-bar">
+            <div className="lenses" role="radiogroup" aria-label="Show on the map">
+              {LENSES.map(([id, label]) => (
+                <button key={id} role="radio" aria-checked={lens === id} onClick={() => { setLens(id); setFocusRule(null) }}>
+                  {lens === id && <motion.span layoutId="lens-pill" className="lens-pill" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
+                  <span className="lens-label">{label}</span>
+                </button>
+              ))}
+            </div>
+            <Legend lens={lens} />
+          </div>
+          <VenueMap lens={lens} focusRule={focusRule} venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing} rules={ev.rules}
                     highlight={highlight} selectedGuest={why ?? undefined} onSelectGuest={id => { setWhy(id); setSheet(true) }}
                     selectedTable={selected} onSelectTable={id => { setSelected(id); setWhy(null); if (id) setSheet(true) }} onVenueChange={changeVenue} />
           {diff && plan?.diff && plan.kind === 'replan' && (
@@ -126,7 +139,6 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           )}
           {saveError && <p className="map-toast notice notice-error" role="alert">{saveError}</p>}
           {venueNotice && !saveError && <p className="map-toast notice" role="status">{venueNotice}</p>}
-          <Legend />
         </section>
 
         <aside className={`panel${sheet ? ' sheet-open' : ''}`}>
@@ -420,21 +432,29 @@ function Progress({ ev, run, onRetry, onDismiss }: { ev: WeddingEvent; run: Run;
   )
 }
 
-function Legend() {
+const LENSES: [Lens, string][] = [['warmth', 'Warmth'], ['sides', 'Sides'], ['needs', 'Needs'], ['rules', 'Rules']]
+
+/** The key for the active lens only, with the same icons the map uses, plus the venue features. */
+function Legend({ lens }: { lens: Lens }) {
   const sym = (k: string) => (
-    <svg viewBox="0 0 1 1" className="lg lg-sym" aria-hidden="true"><circle cx=".5" cy=".5" r=".5" fill="#7f6e60" /><SymbolMark sym={k} /></svg>
+    <svg viewBox="0 0 1 1" className="lg lg-sym" aria-hidden="true"><circle cx=".5" cy=".5" r=".5" fill={NEED_FILL[k]} /><SymbolMark sym={k} /></svg>
   )
+  const feat = (kind: string, color: string) => (
+    <svg viewBox="-12 -12 24 24" className="lg lg-feat" aria-hidden="true"><circle r="12" fill={color} /><g transform="scale(0.62)"><FeatureIcon kind={kind} /></g></svg>
+  )
+  const items: Record<Lens, React.ReactNode> = {
+    warmth: <><li><span className="lg lg-warm" />Warm, near a heater</li><li><span className="lg lg-cold" />Cold, draughty</li>
+      <li><span className="lg lg-ring" />Table ring: warm to cold</li></>,
+    sides: <><li><span className="lg lg-dot side-bride" />Bride's side</li><li><span className="lg lg-dot side-groom" />Groom's side</li></>,
+    needs: <><li>{sym('elder')}Elder 75+</li><li>{sym('infant')}Baby</li><li>{sym('wheelchair')}Wheelchair</li><li>{sym('hearing')}Hearing support</li></>,
+    rules: <><li><span className="lg lg-dot lg-member" />In one of your rules</li><li><span className="lg lg-apart" />Kept apart</li></>,
+  }
   return (
     <ul className="legend" aria-label="Map key">
-      <li><span className="lg lg-warm" />Warm, near a heater</li>
-      <li><span className="lg lg-cold" />Cold, draughty</li>
-      <li><span className="lg lg-dot side-bride" />Bride's side</li>
-      <li><span className="lg lg-dot side-groom" />Groom's side</li>
-      <li>{sym('elder')}Elder 75+</li>
-      <li>{sym('infant')}Baby</li>
-      <li>{sym('wheelchair')}Wheelchair</li>
-      <li>{sym('hearing')}Hearing support</li>
-      <li><span className="lg lg-ring" />Table ring: warm to cold</li>
+      {items[lens]}
+      <li className="lg-sep" aria-hidden="true" />
+      <li>{feat('heater', '#d97706')}Heater</li><li>{feat('speaker', '#55606e')}Speaker</li>
+      <li>{feat('entrance', '#3f6f96')}Entrance</li><li>{feat('washroom', '#7c6f64')}Washrooms</li><li>{feat('buffet', '#7c6f64')}Buffet</li>
     </ul>
   )
 }

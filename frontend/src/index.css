@@ -25,6 +25,14 @@
   --peacock: #12897b;
   --peacock-ink: #0b6e62;
   --peacock-soft: #e1f2ef;
+  --accent: #3b4aa8;       /* UI accent (selection, focus, links): indigo, because amber means warmth and pink/teal mean sides */
+  --accent-soft: #eceefa;
+  --ok: #0f766e; --near: #8a5a12; --off: #a8243a;   /* score status: on target / close / off target */
+  /* type scale: four sizes on the whole screen */
+  --t-s: 0.8rem;           /* 13.6 px: meta, labels, legend */
+  --t-m: 1rem;             /* 17 px: body, buttons */
+  --t-l: 1.45rem;          /* 24.6 px: panel titles */
+  --t-xl: 2.6rem;          /* 44 px: the one big number, the start headline */
   --cold: #4f7391;         /* draughty zones: a cool slate, the only blue */
   --danger: #a8243a;
   --danger-bg: #fcedef;
@@ -49,14 +57,14 @@
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
-::selection { background: var(--marigold); color: var(--on-marigold); }
-:focus-visible { outline: 2px solid var(--marigold); outline-offset: 2px; border-radius: 4px; }
+::selection { background: var(--accent); color: #fffdf8; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 * { scrollbar-color: var(--line) transparent; scrollbar-width: thin; }
 
 h1, h2, h3, p { margin: 0; }
 h1 { font: 400 clamp(3rem, 5.4vw, 4.6rem)/1.04 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
-h2 { font: 600 1.067rem/1.3 var(--ui); }
-h3 { font: 600 0.933rem/1.3 var(--ui); color: var(--ink-2); }
+h2 { font: 600 var(--t-m)/1.3 var(--ui); }
+h3 { font: 600 var(--t-s)/1.3 var(--ui); color: var(--ink-2); }
 
 button, input, select { font: inherit; color: inherit; }
 
@@ -70,15 +78,15 @@ button, input, select { font: inherit; color: inherit; }
 .btn:hover:not(:disabled) { transform: translateY(-1px); }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-.btn-primary { background: var(--marigold); border-color: var(--marigold); color: var(--on-marigold); font-weight: 600; box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 4px 14px -6px rgb(214 120 10 / 0.55); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fffdf8; font-weight: 600; box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 4px 14px -6px rgb(214 120 10 / 0.55); }
 .btn-primary:hover { background: var(--marigold-hover); border-color: var(--marigold-hover); }
 .btn-quiet { background: transparent; border-color: transparent; color: var(--ink-2); }
 .btn-quiet:hover { color: var(--ink); border-color: transparent; background: var(--surface-2); }
-.btn-lg { min-height: 54px; padding: 0 26px; font-size: 1.1rem; }
+.btn-lg { min-height: 54px; padding: 0 26px; font-size: var(--t-m); }
 
 .muted { color: var(--ink-2); }
 .faint { color: var(--ink-3); }
-.small { font-size: 0.867rem; }
+.small { font-size: var(--t-s); }
 
 /* Toran: marigolds and mango leaves on a string, each drop swaying gently on its own beat */
 .toran { display: block; width: 100%; height: 30px; overflow: hidden; }
@@ -91,7 +99,7 @@ button, input, select { font: inherit; color: inherit; }
 .toran-drop { transform-box: fill-box; transform-origin: 50% 0; animation: toran-sway 5.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.6s); }
 @keyframes toran-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
 .tab-hidden * { animation-play-state: paused !important; }
-.brand { font: 400 1.25rem/1 var(--display); color: var(--ink); display: inline-flex; align-items: baseline; gap: 8px; }
+.brand { font: 400 var(--t-l)/1 var(--display); color: var(--ink); display: inline-flex; align-items: baseline; gap: 8px; }
 .brand-hi { color: var(--marigold-ink); font-size: 1.05em; }
 
 @keyframes rise { from { opacity: 0; translate: 0 18px; } }
