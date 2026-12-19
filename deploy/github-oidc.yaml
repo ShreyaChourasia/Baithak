@@ -13,7 +13,8 @@ Parameters:
     Description: ARN of the existing GitHub OIDC provider (only when CreateOidcProvider=false)
   Repo:
     Type: String
-    Default: shreyachourasia/baithak
+    # GitHub's sub claim uses exact case plus owner/repo ids: gh api repos/<owner>/<repo> --jq '.owner.id, .id'
+    Default: ShreyaChourasia@194927757/Baithak@1502449598
   AppStackName:
     Type: String
     Default: baithak
