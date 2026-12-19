@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { gsap } from 'gsap'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api, type Derived, type Guest, type Plan, type Run, type Venue, type WeddingEvent, type Weights } from './api'
 import { DiffStrip, RsvpDialog } from './Rsvp'
 import Rules from './Rules'
@@ -261,9 +262,9 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
   ]
   const [kept, total] = plan.rules_satisfied
   return (
-    <section className="result" aria-label={`Plan ${plan.version}`}>
+    <section key={plan.version} className="result" aria-label={`Plan ${plan.version}`}>
       <div className="result-head">
-        <p className="result-big"><strong>{seated}</strong> guests seated</p>
+        <p className="result-big"><CountUp value={seated} /> guests seated</p>
         {total > 0 && <span className={`pill ${kept === total ? 'pill-ok' : 'pill-bad'}`}>{kept}/{total} rules kept</span>}
       </div>
       <p className="small muted">Plan {plan.version}{free ? ` · ${free} tables free` : ''} · found in {(plan.solve_ms / 1000).toFixed(1)} s</p>
@@ -277,6 +278,20 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
       </dl>
     </section>
   )
+}
+
+/** Counts up to a new value; reduced motion shows it straight away. */
+function CountUp({ value }: { value: number }) {
+  const el = useRef<HTMLElement>(null)
+  const from = useRef(0)
+  useLayoutEffect(() => {
+    const o = { n: from.current }
+    from.current = value
+    if (!el.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const tw = gsap.to(o, { n: value, duration: 1.1, ease: 'power3.out', onUpdate: () => { el.current!.textContent = String(Math.round(o.n)) } })
+    return () => { tw.progress(1).kill() }
+  }, [value])
+  return <strong ref={el}>{value}</strong>
 }
 
 function FirstRun({ ev }: { ev: WeddingEvent }) {

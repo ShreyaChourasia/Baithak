@@ -1,8 +1,8 @@
 .start {
   position: relative; min-height: 100%; display: grid; align-items: center;
-  grid-template-columns: minmax(0, 560px) 1fr; padding: 48px clamp(24px, 6vw, 96px); overflow: hidden;
+  grid-template-columns: minmax(0, 600px) 1fr; padding: 48px clamp(24px, 6vw, 96px); overflow: hidden;
 }
-.start-map { position: absolute; inset: 40px 0 0 40%; opacity: 0.9; pointer-events: none; }
+.start-map { position: absolute; inset: 40px 0 0 47%; opacity: 0.9; pointer-events: none; }
 .start-map .map { height: 100%; }
 .start-copy { position: relative; display: grid; gap: 20px; max-width: 34rem; }
 .start-copy::before { /* keeps the copy legible over the map without a box */
@@ -32,3 +32,16 @@
   .start-copy::before { inset: -60px -40px -40px -40px; }
   h1 { font-size: 2.6rem; }
 }
+
+/* Entrance: headline, copy and actions rise in turn; the tent's tables pop in from the stage outwards */
+.start-copy > * { animation: rise 700ms var(--ease-out) backwards; }
+.start-copy > :nth-child(1) { animation-delay: 80ms; }
+.start-copy > :nth-child(2) { animation-delay: 200ms; }
+.start-copy > :nth-child(3) { animation-delay: 300ms; }
+.start-copy > :nth-child(4) { animation-delay: 420ms; }
+.start-copy > :nth-child(5) { animation-delay: 520ms; }
+.start h1 em { display: inline-block; animation: warm-in 1.4s var(--ease-out) 500ms backwards; }
+@keyframes warm-in { from { color: var(--ink); text-shadow: 0 0 0 transparent; } 60% { text-shadow: 0 0 28px rgb(242 163 58 / 0.6); } }
+.start-map { animation: fade 900ms var(--ease-out) 150ms backwards; }
+.start .lede { font-size: 1.2rem; }
+.start-hi { font-size: 1.3rem; }

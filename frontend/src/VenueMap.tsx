@@ -168,8 +168,14 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
   useLayoutEffect(() => {
     if (!plan || plan.version === shown.current) return
     shown.current = plan.version
-    if (plan.kind !== 'replan' || !plan.diff || !prevPlan || !dotLayer.current) return
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!dotLayer.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (plan.kind !== 'replan' || !plan.diff || !prevPlan) {
+      // A fresh plan: seats fill in as a wave rolling back from the stage
+      const els = [...dotLayer.current.querySelectorAll<SVGCircleElement>('circle[data-key]')]
+      els.sort((a, b) => +a.getAttribute('cy')! - +b.getAttribute('cy')! || +a.getAttribute('cx')! - +b.getAttribute('cx')!)
+      const wave = gsap.from(els, { attr: { r: 0 }, duration: 0.5, ease: 'back.out(2)', stagger: { amount: 1.1 } })
+      return () => { wave.progress(1).kill() }
+    }
     const moved = new Set(plan.diff.moved.map(m => m[0]))
     const added = new Set(plan.diff.added)
     const tl = gsap.timeline()
@@ -242,7 +248,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
           const selected = selectedTable === t.id || (sel?.kind === 'table' && sel.i === i)
           const label = `Table ${t.label}. ${s ? `Warmth ${Math.round(s.warmth)} of 10.` : ''}${s?.accessible ? ' On the ramp path.' : ''}${plan ? ` ${n} guests.` : ''}`
           return (
-            <g key={t.id} className={`table${selected ? ' is-selected' : ''}${focusTables && !selected ? ' table-dim' : ''}`}
+            <g key={t.id} style={{ '--i': i } as React.CSSProperties} className={`table${selected ? ' is-selected' : ''}${focusTables && !selected ? ' table-dim' : ''}`}
                tabIndex={editing ? -1 : 0} role="button" aria-label={label} aria-pressed={selected}
                onPointerDown={e => startDrag(e, { kind: 'table', i }, [t.x, t.y])}
                onClick={e => { e.stopPropagation(); if (!editing) onSelectTable?.(selectedTable === t.id ? null : t.id) }}
@@ -307,6 +313,7 @@ function FeatureMark({ f, selected, editing, onDown }: {
   if (f.kind === 'heater') {
     return (
       <g className={cls} onPointerDown={e => onDown(e)}>
+        <circle cx={f.x} cy={f.y} r="0.55" className="heater-pulse" />
         <circle cx={f.x} cy={f.y} r="0.55" className="heater" />
         <path d={`M${f.x - 0.2} ${f.y + 0.25} q0.2 -0.25 0 -0.5 M${f.x + 0.2} ${f.y + 0.25} q0.2 -0.25 0 -0.5`} className="heater-wave" />
         {editing && <circle cx={f.x} cy={f.y} r="1.1" className="hit" />}
@@ -342,7 +349,7 @@ function FeatureMark({ f, selected, editing, onDown }: {
 /** Put an entrance label inside the tent, beside the door, so it never sits on the ramp or a wall. */
 function entranceLabel(f: Feature) {
   const at = (dx: number, dy: number, textAnchor: 'start' | 'middle' | 'end') => ({ dx, dy, style: { textAnchor } })
-  if (f.x > 50) return at(-1.4, -1.4, 'end')
+  if (f.x > 50) return { x: f.x + 1.6, dy: 0, transform: `rotate(90 ${f.x + 1.6} ${f.y})`, style: { textAnchor: 'middle' as const } }  // along the outside of the wall
   if (f.y > 30) return at(1.2, -1.5, 'start')
   if (f.x < 10) return at(1.4, -1.4, 'start')
   return at(0, 1.6, 'middle')
