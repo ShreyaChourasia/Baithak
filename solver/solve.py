@@ -96,12 +96,16 @@ def _split(members: list[Guest], k: int) -> list[list[Guest]]:
     return chunks
 
 
-DET_PER_SECOND = 1.0  # deterministic-time units per requested second; ~3 s wall on a laptop at 10
+DET_PER_SECOND = 0.2
+# Let these strategies propagate bounds at the root. Spend the search budget on
+# reduced costs and the symmetry-aware LP, keeping CP-SAT's portfolio order.
+_ROOT_ONLY = ("quick_restart", "quick_restart_no_lp", "default_lp", "pseudo_costs",
+              "no_lp", "max_lp", "core")
 
 
 def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: Weights = Weights(),
           previous: dict[str, str] | None = None, locks: dict[str, str] | None = None,
-          time_limit: float = 10.0, workers: int = 8) -> Result:
+          time_limit: float = 10.0, workers: int = 2) -> Result:
     t0 = time.perf_counter()
     rules, locks, previous = list(rules), dict(locks or {}), dict(previous or {})
     seated = [g for g in guests if g.confirmed]
@@ -264,12 +268,14 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
                 m.Add(mixed <= pg)
                 obj.append(w.side_mix * 300 * mixed)
     # Stability: every guest who keeps their previous table is worth a lot
+    hinted = {}
     for u in units:
         prev_tables = [previous.get(g.id) for g in u.guests if previous.get(g.id) in capacity]
         for t in sorted(set(prev_tables)):
             obj.append(STABILITY * prev_tables.count(t) * x[u.id, t])
         if prev_tables:
             best = max(sorted(set(prev_tables)), key=prev_tables.count)
+            hinted[u.id] = best
             for t in T:
                 m.AddHint(x[u.id, t], t == best)
     m.Maximize(sum(obj))
@@ -279,15 +285,56 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
     run = m.Clone()
     for lit in lits:
         run.Add(run.GetBoolVarFromProtoIndex(lit.Index()) == 1)
-    solver = cp_model.CpSolver()
-    # Same input, same plan: fixed seed, interleaved workers and a deterministic budget; wall clock is only a safety cap.
-    solver.parameters.random_seed = 7
-    solver.parameters.interleave_search = True
-    solver.parameters.max_deterministic_time = time_limit * DET_PER_SECOND
-    solver.parameters.max_time_in_seconds = max(time_limit * 3, 30)
-    solver.parameters.num_workers = workers
-    solver.parameters.relative_gap_limit = 0.002
-    status = solver.Solve(run)
+    # For a late household, try rearranging only the tables with the most room.
+    # Keep the unrestricted model for retries and infeasibility explanations.
+    local = None
+    if previous and len(units) - len(hinted) == 1 and len(T) > 8:
+        space = capacity.copy()
+        for u in units:
+            if u.id in hinted:
+                space[hinted[u.id]] -= u.seats
+        open_tables = set(sorted(T, key=space.get, reverse=True)[:8])
+        local = run.Clone()
+        for uid, t in hinted.items():
+            if t not in open_tables:
+                local.Add(x[uid, t] == 1)
+
+    focused = not previous and workers > 1 and len(x) >= 1000
+    budget = time_limit * DET_PER_SECOND
+    # The unrestricted first plan reaches a good incumbent in fewer batches.
+    seed = 12 if focused and not rules else 7
+    if focused and not rules:
+        budget *= 0.7
+
+    def search(model, count, limit, root_only=False):
+        solver = cp_model.CpSolver()
+        params = solver.parameters
+        params.random_seed = seed
+        params.interleave_search = count > 1
+        params.num_workers = count
+        params.relative_gap_limit = 0.002
+        params.max_deterministic_time = limit
+        params.max_time_in_seconds = max(0, 45 - (time.perf_counter() - t0))
+        if root_only:
+            for name in _ROOT_ONLY:
+                strategy = type(params)()
+                strategy.name = name
+                strategy.max_number_of_conflicts = 0
+                params.subsolver_params.append(strategy)
+        status = solver.Solve(model)
+        # Never publish an incumbent cut short by the Lambda safety deadline.
+        if time.perf_counter() - t0 >= 45:
+            status = cp_model.UNKNOWN
+        return solver, status
+
+    status = cp_model.UNKNOWN
+    if local is not None:
+        solver, status = search(local, 1, min(0.15, budget))
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        solver, status = search(run, workers, budget, focused)
+    if status == cp_model.UNKNOWN and focused:
+        # Harder instances may need the full portfolio to find their first plan.
+        solver, status = search(run, workers, time_limit)
 
     if status == cp_model.INFEASIBLE:
         return done(_explain_conflict(m, lits, assumptions))

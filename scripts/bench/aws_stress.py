@@ -1,4 +1,4 @@
-"""Deployed API: 3 sequential plans (same seating?), a stable re-plan, 5 concurrent plans, GET latency. Usage: python scripts/bench/aws_stress.py <ApiUrl>"""
+"""Deployed API: 3 sequential plans (same seating?), a stable re-plan, 5 concurrent plans, GET latency. Usage: python -m scripts.bench.aws_stress <ApiUrl> [--seed-rules]"""
 import json, sys, time, statistics, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 API = sys.argv[1]
@@ -9,18 +9,28 @@ def call(path, body=None, method=None):
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r), time.perf_counter() - t
 def plan(ev_id, stable=False):
-    run, _ = call(f"/events/{ev_id}/plan", {"stable": stable}); t0 = time.perf_counter()
+    t0 = time.perf_counter()
+    run, _ = call(f"/events/{ev_id}/plan", {"stable": stable})
     while (r := call(f"/runs/{run['id']}")[0])["status"] == "running":
         time.sleep(0.5)
     return r, time.perf_counter() - t0
 def one(i):
     ev, _ = call("/events/demo", {})
+    if "--seed-rules" in sys.argv[2:]:
+        from dataclasses import asdict
+        from solver import load_rules_json
+
+        for rule in load_rules_json("data/seed_rules.json"):
+            slots = [{"kind": "guest", "mention": gid, "selected": [gid],
+                      "candidates": [{"id": gid}]} for gid in rule.guests]
+            draft = {**asdict(rule), "slots": slots}
+            call(f"/events/{ev['id']}/rules", {"draft": draft})
     r, wall = plan(ev["id"])
     return ev, r, wall
 # 1. three sequential plans: same seating?
 seq = [one(i) for i in range(3)]
 for ev, r, wall in seq:
-    p = r["plan"]; print(f"seq plan: click-to-done {wall:.1f}s, solve {p['solve_ms']/1000:.1f}s, steps {r['timings']} | {p['story'][:2]}")
+    p = r["plan"]; print(f"seq plan: click-to-done {wall:.1f}s, solve {p['solve_ms']/1000:.1f}s, steps {r['timings']} | {p['scores']} | {p['story'][:2]}")
 print("identical seating across 3 runs:", len({json.dumps(r['plan']['table_of'], sort_keys=True) for _, r, _ in seq}) == 1)
 # 2. the 6 PM moment: one pending family confirms, stable re-plan
 ev = seq[0][0]
