@@ -1,0 +1,214 @@
+{
+  "Comment": "Baithak Plan: validate -> read rules -> solve -> explain -> save",
+  "StartAt": "Validate",
+  "States": {
+    "Validate": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${StepFunctionArn}",
+        "Payload": {
+          "step": "validate",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "value.$": "$.Payload"
+      },
+      "OutputPath": "$.value",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReportFailure"
+        }
+      ],
+      "Next": "ReadRules"
+    },
+    "ReadRules": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${StepFunctionArn}",
+        "Payload": {
+          "step": "read_rules",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "value.$": "$.Payload"
+      },
+      "OutputPath": "$.value",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReportFailure"
+        }
+      ],
+      "Next": "Solve"
+    },
+    "Solve": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${StepFunctionArn}",
+        "Payload": {
+          "step": "solve",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "value.$": "$.Payload"
+      },
+      "OutputPath": "$.value",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReportFailure"
+        }
+      ],
+      "Next": "Explain"
+    },
+    "Explain": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${StepFunctionArn}",
+        "Payload": {
+          "step": "explain",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "value.$": "$.Payload"
+      },
+      "OutputPath": "$.value",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReportFailure"
+        }
+      ],
+      "Next": "Save"
+    },
+    "Save": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${StepFunctionArn}",
+        "Payload": {
+          "step": "save",
+          "state.$": "$"
+        }
+      },
+      "ResultSelector": {
+        "value.$": "$.Payload"
+      },
+      "OutputPath": "$.value",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "ReportFailure"
+        }
+      ],
+      "End": true
+    },
+    "ReportFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${StepFunctionArn}",
+        "Payload": {
+          "step": "failed",
+          "state.$": "$"
+        }
+      },
+      "ResultPath": null,
+      "Next": "PlanFailed"
+    },
+    "PlanFailed": {
+      "Type": "Fail",
+      "Error": "PlanFailed",
+      "Cause": "See the run's error message"
+    }
+  }
+}

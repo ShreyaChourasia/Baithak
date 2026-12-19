@@ -1,6 +1,6 @@
 """Local API: uvicorn backend.dev_server:app --reload --port 8000
 
-Same routes the AWS API Gateway will expose. Events live in memory and in .data/ as JSON.
+Same app runs on AWS Lambda behind API Gateway (backend/lambda_api.py). Storage: backend/storage.py.
 """
 from __future__ import annotations
 
@@ -21,29 +21,30 @@ from solver.scores import clear_ramp
 
 from . import rules as rule_reader
 from .importer import parse_guests
+from .storage import ON_AWS, NotFound, get_store
 from .workflow import STEPS, PlanError, derived, guests_of, run_plan
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / ".data"
-DATA.mkdir(exist_ok=True)
 app = FastAPI(title="Baithak")
-events: dict[str, dict] = {}
-runs: dict[str, dict] = {}
+db = get_store(ROOT)
+events: dict[str, dict] = getattr(db, "events", {})   # local only; tests poke at it
 lock = threading.Lock()  # ponytail: one global lock; fine for one planner on a laptop
+
+if ON_AWS:
+    from fastapi.middleware.cors import CORSMiddleware
+    app.add_middleware(CORSMiddleware, allow_origins=os.environ.get("ALLOW_ORIGINS", "*").split(","),
+                       allow_methods=["*"], allow_headers=["*"])
 
 
 def store(ev):
-    events[ev["id"]] = ev
-    (DATA / f"{ev['id']}.json").write_text(json.dumps(ev))
+    db.put_event(ev)
 
 
 def load(event_id) -> dict:
-    if event_id not in events:
-        p = DATA / f"{event_id}.json"
-        if not p.exists() or "/" in event_id:
-            raise HTTPException(404, "No such wedding.")
-        events[event_id] = json.loads(p.read_text())
-    return events[event_id]
+    try:
+        return db.get_event(event_id)
+    except NotFound:
+        raise HTTPException(404, "No such wedding.")
 
 
 def rule_texts(ev) -> list[dict]:
@@ -139,11 +140,18 @@ class PlanIn(BaseModel):
 def start_plan(event_id: str, body: PlanIn = PlanIn()):
     ev = load(event_id)
     run_id = uuid.uuid4().hex[:10]
-    runs[run_id] = dict(id=run_id, event_id=event_id, step="validate", status="running", error=None, plan=None,
-                        timings={})   # real milliseconds per workflow step, for the "How it works" view
+    run = dict(id=run_id, event_id=event_id, step="validate", status="running", error=None, plan=None,
+               timings={})   # real milliseconds per workflow step, for the "How it works" view
+    db.put_run(run)
+    if ON_AWS:   # the Plan workflow runs as Step Functions; each step Lambda writes progress to the run
+        import boto3
+        exe = boto3.client("stepfunctions").start_execution(
+            stateMachineArn=os.environ["PLAN_STATE_MACHINE_ARN"], name=f"plan-{run_id}",
+            input=json.dumps(dict(event_id=event_id, run_id=run_id, stable=body.stable)))
+        db.update_run(run_id, execution_arn=exe["executionArn"])
+        return db.get_run(run_id)
 
     def work():
-        run = runs[run_id]
         clock = dict(step="validate", t=time.perf_counter())
 
         def on_step(step):
@@ -164,25 +172,36 @@ def start_plan(event_id: str, body: PlanIn = PlanIn()):
             run.update(status="error", error=f"Something went wrong while planning: {e}")
 
     threading.Thread(target=work, daemon=True).start()
-    return runs[run_id]
+    return run
+
+
+_bedrock_probe = dict(ok=None, at=0.0)
 
 
 @app.get("/api/runtime")
 def runtime():
-    """Where this API really runs, so the UI never claims AWS when it's a laptop."""
-    try:
-        rule_reader.bedrock_client()
-        bedrock = True
-    except Exception:
-        bedrock = False
-    return dict(where=os.environ.get("BAITHAK_RUNTIME", "local"), bedrock=bedrock)
+    """Where this API really runs, so the UI never claims AWS or Bedrock when they aren't working."""
+    if time.time() - _bedrock_probe["at"] > 600:   # a 1-token call, at most every 10 min per container
+        try:
+            rule_reader.bedrock_client().converse(
+                modelId=os.environ.get("BEDROCK_MODEL_ID", "global.amazon.nova-2-lite-v1:0"),
+                messages=[{"role": "user", "content": [{"text": "ok"}]}], inferenceConfig={"maxTokens": 1})
+            _bedrock_probe.update(ok=True)
+        except Exception:
+            _bedrock_probe.update(ok=False)
+        _bedrock_probe["at"] = time.time()
+    return dict(where="aws" if ON_AWS else "local", bedrock=_bedrock_probe["ok"], region=os.environ.get("AWS_REGION"))
 
 
 @app.get("/api/runs/{run_id}")
 def get_run(run_id: str):
-    if run_id not in runs:
+    try:
+        run = db.get_run(run_id)
+    except NotFound:
         raise HTTPException(404, "No such run.")
-    return runs[run_id]
+    if run["status"] == "done" and run.get("plan") is None and run.get("plan_version"):
+        run["plan"] = load(run["event_id"])["plans"][run["plan_version"] - 1]   # too big for the DynamoDB run item
+    return run
 
 
 @app.get("/api/demo-venue")

@@ -1,0 +1,140 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Baithak - winter wedding seating planner
+
+Parameters:
+  BedrockModelId:
+    Type: String
+    Default: global.amazon.nova-2-lite-v1:0
+  AllowOrigins:
+    Type: String
+    Default: "*"
+
+Globals:
+  Function:
+    Architectures: [x86_64]
+    Environment:
+      Variables:
+        EVENTS_BUCKET: !Ref EventsBucket
+        TABLE_NAME: !Ref Table
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+
+Resources:
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  EventsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - { Id: expire-run-scratch, Prefix: runs/, Status: Enabled, ExpirationInDays: 1 }
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowOrigins]
+        AllowMethods: ["*"]
+        AllowHeaders: ["*"]
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      MemorySize: 2048
+      Timeout: 29
+      Environment:
+        Variables:
+          PLAN_STATE_MACHINE_ARN: !Ref PlanStateMachine
+          ALLOW_ORIGINS: !Ref AllowOrigins
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Table }
+        - S3CrudPolicy: { BucketName: !Ref EventsBucket }
+        - StepFunctionsExecutionPolicy: { StateMachineName: !GetAtt PlanStateMachine.Name }
+        - Statement:
+            - Effect: Allow
+              Action: [bedrock:InvokeModel]
+              Resource:
+                - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}
+                - arn:aws:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0
+                - arn:aws:bedrock:::foundation-model/amazon.nova-2-lite-v1:0
+      Events:
+        Api:
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/{proxy+}", Method: ANY }
+        KeepWarm:
+          Type: ScheduleV2
+          Properties: { ScheduleExpression: rate(5 minutes), Input: '{"warm": true}' }
+    Metadata:
+      DockerContext: .
+      Dockerfile: Dockerfile
+      DockerTag: api
+
+  PlanStepFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      ImageConfig: { Command: [backend.lambda_steps.handler] }
+      MemorySize: 3008   # more memory = more vCPUs for CP-SAT; new accounts cap at 3008
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Table }
+        - S3CrudPolicy: { BucketName: !Ref EventsBucket }
+      Events:
+        KeepWarm:
+          Type: ScheduleV2
+          Properties: { ScheduleExpression: rate(5 minutes), Input: '{"warm": true}' }
+    Metadata:
+      DockerContext: .
+      Dockerfile: Dockerfile
+      DockerTag: steps
+
+  PlanStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub ${AWS::StackName}-Plan
+      Type: STANDARD   # Standard, not Express: the console keeps a visual history of every Plan run
+      DefinitionUri: statemachine/plan.asl.json
+      DefinitionSubstitutions:
+        StepFunctionArn: !GetAtt PlanStepFunction.Arn
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref PlanStepFunction }
+
+  FrontendApp:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: !Sub ${AWS::StackName}-web
+      CustomRules:
+        - { Source: /<*>, Target: /index.html, Status: "404-200" }
+
+  FrontendBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt FrontendApp.AppId
+      BranchName: main
+      Stage: PRODUCTION
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com
+  StateMachineArn:
+    Value: !Ref PlanStateMachine
+  AmplifyAppId:
+    Value: !GetAtt FrontendApp.AppId
+  WebUrl:
+    Value: !Sub https://main.${FrontendApp.DefaultDomain}

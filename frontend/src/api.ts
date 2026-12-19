@@ -34,10 +34,13 @@ export type Run = { id: string; step: string; status: 'running' | 'done' | 'erro
 export type ImportIssue = { row: number; name?: string; message: string }
 export type ImportResult = { event: WeddingEvent | null; guests: Guest[]; errors: ImportIssue[]; warnings: ImportIssue[] }
 
+// Empty locally (Vite proxies /api); the API Gateway URL in the Amplify build.
+const API_BASE = (import.meta.env.VITE_API_BASE ?? "").replace(/\/$/, "")
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`/api${path}`, init)
+    res = await fetch(`${API_BASE}/api${path}`, init)
   } catch {
     throw new Error("Can't reach the planner server. Check that it's running and try again.")
   }

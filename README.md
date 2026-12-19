@@ -2,7 +2,7 @@
 
 A winter wedding seating planner. It turns a guest list and plain-language family rules ("Dadi heater ke paas") into a seating plan that is warm, fair and conflict-free, explains every seat, and re-plans in seconds when RSVPs change. Built for the AWS winter hackathon.
 
-Status: **M5 done locally, plus the clarity pass**: map lenses (Warmth · Sides · Needs · Rules), venue features as labelled badges, ramp kept clear, details in the side panel, rule ✓/✗ with proof, scores against targets, guest search (`/`), plan history, washroom / pheras / buffet goals, optional held seats for late RSVPs, How it works view, printed seating chart and caterer CSV. AWS deploy (M2) is next and needs an AWS sign-in.
+Status: **M5 done locally, plus the clarity pass**: map lenses (Warmth · Sides · Needs · Rules), venue features as labelled badges, ramp kept clear, details in the side panel, rule ✓/✗ with proof, scores against targets, guest search (`/`), plan history, washroom / pheras / buffet goals, optional held seats for late RSVPs, How it works view, printed seating chart and caterer CSV. Deployed on AWS (M2).
 
 ## Run locally
 
@@ -39,4 +39,4 @@ Set `BEDROCK_MODEL_ID` to override the default `global.amazon.nova-2-lite-v1:0`,
 
 ## Architecture and deploy
 
-Coming in M2: AWS SAM (API Gateway, Lambda, Step Functions, Bedrock, DynamoDB, S3, Amplify). See `docs/`.
+Runs on AWS in `ap-south-1`: Amplify Hosting (frontend) → API Gateway → Lambda (FastAPI) → Step Functions "Plan" workflow (validate → read rules → solve → explain → save) on a container-image Lambda with OR-Tools, Amazon Bedrock for typed rules, S3 for event documents and DynamoDB for the index and live plan runs. One `sam deploy` sets it all up. Diagram and design notes: `docs/architecture.md`. Steps: `docs/deploy.md`.

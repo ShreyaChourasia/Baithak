@@ -15,8 +15,8 @@ export default function HowItWorks({ ev, run, open, onClose }: { ev: WeddingEven
     run?.status === 'running' ? (i < at ? 'done' : i === at ? 'now' : 'todo') : run?.timings?.[id] !== undefined ? 'done' : 'todo'
   const ms = (id: string) => { const t = run?.timings?.[id]; return t === undefined ? '' : t >= 1000 ? `${(t / 1000).toFixed(1)} s` : `${t} ms` }
   const where: Record<string, string> = aws
-    ? { validate: 'Lambda', read_rules: rt?.bedrock ? 'Amazon Bedrock' : 'Lambda · basic parser', solve: 'Solver Lambda · OR-Tools', explain: 'Lambda', save: 'DynamoDB' }
-    : { validate: 'this laptop', read_rules: rt?.bedrock ? 'Amazon Bedrock' : 'basic parser (AI offline)', solve: 'OR-Tools solver, this laptop', explain: 'this laptop', save: 'this laptop' }
+    ? { validate: 'Lambda', read_rules: 'Lambda', solve: 'Lambda · OR-Tools', explain: 'Lambda', save: 'S3 + DynamoDB' }
+    : { validate: 'this laptop', read_rules: 'this laptop', solve: 'OR-Tools solver, this laptop', explain: 'this laptop', save: 'this laptop' }
   return (
     <dialog ref={ref} className="how" onClose={onClose} aria-labelledby="how-title">
       <div className="how-head">
@@ -38,6 +38,7 @@ export default function HowItWorks({ ev, run, open, onClose }: { ev: WeddingEven
               </li>
             ))}
           </ol>
+          <p className="small">{rt?.bedrock ? 'Typed rules are read by Amazon Bedrock (Nova 2 Lite) when you add them.' : 'Typed rules are read by the basic parser: Amazon Bedrock is offline.'}</p>
         </li>
       </ol>
       <p className="small muted">{run ? 'Timings are from your latest plan.' : 'Plan seating to see each step light up with its real timing.'}</p>

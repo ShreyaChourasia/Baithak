@@ -22,10 +22,10 @@ Hackathon project (AWS winter hackathon, deadline Sunday night). Judges see only
 |---|---|
 | Solver | Python 3.12, Google OR-Tools CP-SAT, pure package in `solver/`, pytest |
 | API | AWS Lambda (Python 3.12) behind API Gateway HTTP API; same handlers served locally by FastAPI |
-| Solver Lambda | Container image, 4096 MB, 20 s solve limit |
-| Orchestration | Step Functions Express workflow "Plan": validate → parse rules (Bedrock) → solve → explain + diff → save version |
+| Lambdas | One container image for API + Plan steps; steps at 3008 MB (new-account cap) |
+| Orchestration | Step Functions Standard workflow "Plan": validate → read rules → solve → explain + diff → save (Bedrock parses typed rules in the API Lambda) |
 | AI | Amazon Bedrock, Nova 2 Lite via tool use. Model id from env `BEDROCK_MODEL_ID` (default `global.amazon.nova-2-lite-v1:0`; verify with `aws bedrock list-inference-profiles --region ap-south-1`) |
-| Data | DynamoDB on-demand, single table `pk/sk`; S3 for uploads and exports |
+| Data | S3 for event documents (too big for a DynamoDB item); DynamoDB `pk/sk` for event index, finder tokens, plan runs |
 | Frontend | React + TypeScript + Vite, SVG venue map, GSAP (Flip), hosted on Amplify Hosting |
 | IaC | AWS SAM `template.yaml` |
 | Region | ap-south-1 |
@@ -63,7 +63,8 @@ uvicorn backend.dev_server:app --reload --port 8000
 cd frontend && npm install && npm run dev
 
 # AWS
-sam build && sam deploy --guided     # first time; see docs/deploy.md
+sam build && sam deploy               # see docs/deploy.md
+python scripts/deploy_frontend.py    # frontend → Amplify
 ```
 
 ## Conventions

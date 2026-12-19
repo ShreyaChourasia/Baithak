@@ -1,0 +1,10 @@
+.venv
+frontend
+node_modules
+.aws-sam
+.data
+.git
+docs
+**/__pycache__
+**/tests
+*.egg-info

@@ -21,7 +21,7 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 - [x] Venue editor (place tables and features on a grid) + demo venue
 - [x] Warmth heat map on the SVG map
 - [x] "Plan" workflow steps (validate → read rules → solve → explain → save) run locally with live progress in the UI
-- [ ] Same steps as solver container Lambda + Step Functions (moved to M2)
+- [x] Same steps as solver container Lambda + Step Functions (moved to M2)
 - [x] Plan → map shows seated dots, table detail on click
 
 ## M4: Plain-language rules
@@ -37,11 +37,11 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 - [x] Conflict card with one-click relaxations (names the smallest clashing set)
 
 ## M2: AWS deploy (moved after M5, owner's call: build locally first; deploy by Saturday)
-- [ ] Install SAM CLI + AWS CLI, configure credentials (owner)
-- [ ] `template.yaml`: HTTP API, one Lambda, DynamoDB table, S3 bucket
-- [ ] "Hello" frontend on Amplify Hosting
-- [ ] Request Bedrock Nova 2 Lite access in ap-south-1, check quota
-- [ ] `docs/deploy.md` with every console step
+- [x] Install SAM CLI + AWS CLI, configure credentials (owner)
+- [x] `template.yaml`: HTTP API, one Lambda, DynamoDB table, S3 bucket
+- [x] "Hello" frontend on Amplify Hosting
+- [ ] Bedrock Nova 2 Lite in ap-south-1: profile exists; live calls blocked until the new account is verified
+- [x] `docs/deploy.md` with every console step
 
 ## M6: P1 extras
 - [ ] Guest seat finder (mobile, Hindi/English, typo-tolerant, path from entrance, event token)
@@ -65,4 +65,5 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 - [ ] premium-web-design review (Impeccable audit + anti-slop)
 - [ ] Phone widths, reduce-motion, keyboard, 4.5:1 contrast
 - [ ] "Demo mode" button replays §8 reliably
-- [ ] `docs/architecture.md` Mermaid diagram, README final
+- [x] `docs/architecture.md` Mermaid diagram
+- [ ] README final
