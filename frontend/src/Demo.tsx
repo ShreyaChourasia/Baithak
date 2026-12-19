@@ -4,6 +4,11 @@ import { api, type Draft, type Plan, type Run, type SavedRule, type WeddingEvent
 /** The demo story, run against the real API: real parser, real solver, real re-plan.
  *  The event was created with a fixed solver work limit, so every run gives the same plan. */
 const RULES = ['Sharma chacha aur Verma mama ko alag rakhna', 'Dadi heater ke paas', 'keep all the college friends together']
+// The same words in Devanagari, so the Hindi voice reads the Hinglish rules as Hindi (the caption keeps what was typed)
+const SPOKEN: Record<string, string> = {
+  'Sharma chacha aur Verma mama ko alag rakhna': 'शर्मा चाचा और वर्मा मामा को अलग रखना',
+  'Dadi heater ke paas': 'दादी हीटर के पास',
+}
 const DADI = /kamla/i               // the story's Dadi is the bride's grandmother
 const STEPS = 5
 
@@ -19,23 +24,45 @@ type Controls = {
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 const SOUND_KEY = 'baithak.demo-sound'
 
-/** Read a caption aloud with the browser's own voice (Indian English if installed). Resolves when done,
- *  or after a word-count estimate if the browser never reports the end (some headless or voiceless setups). */
-function speak(text: string): Promise<void> {
+type Part = [text: string, lang: 'en' | 'hi']
+
+/** Chrome fills its voice list a moment after load; asking too early gets none and an American default. */
+const voicesReady: Promise<SpeechSynthesisVoice[]> = typeof window === 'undefined' || !window.speechSynthesis
+  ? Promise.resolve([])
+  : new Promise(resolve => {
+      const now = speechSynthesis.getVoices()
+      if (now.length) return resolve(now)
+      speechSynthesis.addEventListener('voiceschanged', () => resolve(speechSynthesis.getVoices()), { once: true })
+      setTimeout(() => resolve(speechSynthesis.getVoices()), 2000)
+    })
+
+/** Indian voices first: Google's if the browser has them, then the Mac's Rishi (English) and Lekha (Hindi). */
+function pick(voices: SpeechSynthesisVoice[], lang: 'en' | 'hi'): SpeechSynthesisVoice | undefined {
+  const tag = lang === 'hi' ? 'hi-IN' : 'en-IN'
+  const local = voices.filter(v => v.lang.replace('_', '-') === tag)
+  return local.find(v => /google/i.test(v.name)) ?? local.find(v => /rishi|lekha|veena|isha/i.test(v.name)) ?? local[0]
+    ?? (lang === 'hi' ? pick(voices, 'en') : voices.find(v => v.lang.startsWith('en')))
+}
+
+/** Read a caption aloud, part by part. Resolves when done, or after a word-count estimate
+ *  if the browser never reports the end (some headless or voiceless setups). */
+async function speak(parts: Part[]): Promise<void> {
   const synth = window.speechSynthesis
-  if (!synth) return Promise.resolve()
+  if (!synth) return
   synth.cancel()
-  const u = new SpeechSynthesisUtterance(text.replace(/ · /g, ', ').replace(/[“”]/g, ''))
-  const voices = synth.getVoices()
-  u.voice = voices.find(v => v.lang === 'en-IN') ?? voices.find(v => v.lang.startsWith('en')) ?? null
-  u.lang = u.voice?.lang ?? 'en-IN'
-  u.rate = 0.98
-  const words = text.split(/\s+/).length
-  return new Promise(resolve => {
-    const fallback = setTimeout(resolve, 1500 + words * 450)
-    u.onend = u.onerror = () => { clearTimeout(fallback); resolve() }
-    synth.speak(u)
-  })
+  const voices = await voicesReady
+  for (const [text, lang] of parts) {
+    const u = new SpeechSynthesisUtterance(text.replace(/ · /g, ', ').replace(/[“”]/g, ''))
+    u.voice = pick(voices, lang) ?? null
+    u.lang = u.voice?.lang ?? (lang === 'hi' ? 'hi-IN' : 'en-IN')
+    u.rate = lang === 'hi' ? 0.95 : 1
+    const words = text.split(/\s+/).length
+    await new Promise<void>(resolve => {
+      const fallback = setTimeout(resolve, 1500 + words * 450)
+      u.onend = u.onerror = () => { clearTimeout(fallback); resolve() }
+      synth.speak(u)
+    })
+  }
 }
 
 export default function DemoBar({ ev, startPlan, onRules, onGuests, showWhy, onDone }: Controls) {
@@ -57,10 +84,10 @@ export default function DemoBar({ ev, startPlan, onRules, onGuests, showWhy, onD
   useEffect(() => {
     if (started.current) return       // StrictMode mounts twice in dev; run the story once
     started.current = true
-    const say = async (n: number, text: string, ms: number) => {
+    const say = async (n: number, text: string, ms: number, parts: Part[] = [[text, 'en']]) => {
       if (stop.current) throw new Error('stopped')
       setStep(n); setLine(text)
-      await Promise.all([sleep(ms), soundRef.current ? speak(text) : null])   // the caption stays up until it's been read
+      await Promise.all([sleep(ms), soundRef.current ? speak(parts) : null])   // the caption stays up until it's been read
       if (stop.current) throw new Error('stopped')
     }
     const plan = async (stable: boolean): Promise<Plan> => {
@@ -76,7 +103,8 @@ export default function DemoBar({ ev, startPlan, onRules, onGuests, showWhy, onD
         const seated = ev.guests.filter(g => g.rsvp === 'yes').length
         await say(1, `${seated} guests and the winter tent are loaded. The hatched corners by the doors are cold and draughty.`, 3500)
         for (const text of RULES) {
-          await say(2, `Typing a family rule: “${text}”`, 1800)
+          await say(2, `Typing a family rule: “${text}”`, 1800,
+                    [['Typing a family rule:', 'en'], SPOKEN[text] ? [SPOKEN[text], 'hi'] : [text, 'en']])
           const out = await api.parseRule(ev.id, text)
           if (out.error || !out.draft) throw new Error(out.error ?? `Couldn't read “${text}”.`)
           const draft: Draft = structuredClone(out.draft)
