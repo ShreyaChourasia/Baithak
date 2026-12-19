@@ -45,10 +45,21 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 
 ## M6: P1 extras
 - [ ] Guest seat finder (mobile, Hindi/English, typo-tolerant, path from entrance, event token)
-- [ ] QR poster, table-card PDF, caterer CSV
+- [x] Seating chart (print to PDF) and caterer CSV
+- [ ] QR poster, place cards
 - [ ] Drag to reseat, live rule check, lock
-- [ ] Plan versions + undo
+- [x] Plan history list (Plans tab)
+- [ ] Plan compare + restore
 - [ ] Cognito behind a flag
+
+## Clarity pass (judge review, 19 Dec)
+- [x] A: map lenses, feature badges, four type sizes, amber = warmth only, per-lens legend, real snowflakes
+- [x] B: ramp kept clear (validation, editor push-off, seed fix, tests); details in the panel; names once
+- [x] C: true 1-3 reasons per guest; rule ✓/✗ with proof; scores with targets and status
+- [x] D: washroom walk, elders' stage view, buffet calm (tests); held seats for late RSVPs (option, off in demo)
+- [x] E: Rules · Guests · Plans tabs, guest search with `/`, 'Add rule', plan history, chart + CSV exports
+- [ ] E: live 'best plan so far' scores during solving (streaming CP-SAT solutions)
+- [~] F: How it works view (local, honest); AWS timings + footer once deployed
 
 ## M7: Polish and demo
 - [ ] premium-web-design review (Impeccable audit + anti-slop)

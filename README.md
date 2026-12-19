@@ -2,7 +2,7 @@
 
 A winter wedding seating planner. It turns a guest list and plain-language family rules ("Dadi heater ke paas") into a seating plan that is warm, fair and conflict-free, explains every seat, and re-plans in seconds when RSVPs change. Built for the AWS winter hackathon.
 
-Status: **M5 done locally, plus the light festive UI and motion pass** (couple on a mandap, winter tent, re-plan choreography, story of the plan, phone bottom sheet). AWS deploy (M2) is next.
+Status: **M5 done locally, plus the clarity pass**: map lenses (Warmth · Sides · Needs · Rules), venue features as labelled badges, ramp kept clear, details in the side panel, rule ✓/✗ with proof, scores against targets, guest search (`/`), plan history, washroom / pheras / buffet goals, optional held seats for late RSVPs, How it works view, printed seating chart and caterer CSV. AWS deploy (M2) is next and needs an AWS sign-in.
 
 ## Run locally
 
