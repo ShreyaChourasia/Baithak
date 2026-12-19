@@ -72,3 +72,11 @@ def test_venue_save_pushes_features_off_the_ramp():
     assert "Keep the ramp clear" in out["notice"] and heater["label"] in out["notice"]
     moved = next(f for f in out["venue"]["features"] if f["label"] == heater["label"])
     assert abs(moved["x"] - 30) >= 1.5
+
+
+def test_guest_search_tolerates_typos_and_question_words():
+    ev = client.post("/api/events/demo").json()
+    hits = client.get(f"/api/events/{ev['id']}/search", params={"q": "Where is Raakesh Sharmaa?"}).json()
+    assert hits and hits[0]["name"] == "Rakesh Sharma"
+    assert hits[0]["table"] is None                     # not planned yet
+    assert client.get(f"/api/events/{ev['id']}/search", params={"q": "kahan"}).json() == []

@@ -25,6 +25,7 @@ type Props = {
   rules?: SavedRule[]
   lens?: Lens
   focusRule?: string | null        // Rules lens: show just this rule
+  zoomTo?: { id: string; n: number } | null   // guest search: pan and zoom to this guest, pulse their seat
 }
 export type Lens = 'warmth' | 'sides' | 'needs' | 'rules'
 type View = { x: number; y: number; w: number; h: number }
@@ -121,7 +122,7 @@ function heatImages(heat: Derived['heat']) {
   return { warm: warm.big.toDataURL(), cold: cold.big.toDataURL() }
 }
 
-export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange, rules, lens = 'warmth', focusRule }: Props) {
+export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange, rules, lens = 'warmth', focusRule, zoomTo }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
@@ -296,6 +297,16 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
       : highlight?.size ? highlight.has(d.g.id)
       : selectedTable ? d.tid === selectedTable : true
   const focusTables = !!selectedTable && !editing
+  const [pulse, setPulse] = useState<string | null>(null)
+  useEffect(() => {
+    const d = zoomTo && dots.find(d => d.g.id === zoomTo.id && !d.ghost)
+    if (!d) return
+    const w = fit.w * 0.42, h = fit.h * 0.42
+    setView({ x: d.x - w / 2, y: d.y - h / 2, w, h })  // oxlint-disable-line react/set-state-in-effect
+    setPulse(d.g.id)
+    const t = setTimeout(() => setPulse(null), 2600)
+    return () => clearTimeout(t)
+  }, [zoomTo])  // eslint-disable-line react-hooks/exhaustive-deps
   // Lenses: only the active lens gets colour
   const shownRules = (rules ?? []).filter(r => !focusRule || r.id === focusRule)
   const ruleGuests = new Set(shownRules.flatMap(r => r.guests))
@@ -462,7 +473,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
             <circle key={d.key} data-key={d.key} cx={d.x} cy={d.y} r={lens === 'needs' && !d.ghost && symbolOf(d.g) ? needR : DOT_R}
                     style={lens === 'needs' && !d.ghost && symbolOf(d.g) ? { fill: `url(#dp-${symbolOf(d.g)})` } : undefined}
                     onPointerEnter={e => { if (e.pointerType === 'mouse') setHoverG(d.g.id) }} onPointerLeave={() => setHoverG(null)}
-                    className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}${focused(d) ? '' : ' dot-dim'}${inLens(d.g) ? ' in-lens' : ' dot-out'}`}
+                    className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}${pulse === d.g.id ? ' dot-pulse' : ''}${focused(d) ? '' : ' dot-dim'}${inLens(d.g) ? ' in-lens' : ' dot-out'}`}
                     onClick={e => { e.stopPropagation(); onSelectGuest?.(d.g.id) }}>
               {!d.ghost && <title>{d.g.name}{d.g.relation ? `, ${d.g.relation}` : ''}</title>}
             </circle>

@@ -242,6 +242,26 @@ def change_rsvp(event_id: str, body: RsvpIn):
     return dict(changed=len(changed), guests=public(ev)["guests"])
 
 
+SEARCH_NOISE = {"where", "kahan", "kaha", "baitha", "baithe", "baithi", "find", "seat", "table", "sits", "sitting"}
+
+
+@app.get("/api/events/{event_id}/search")
+def search_guests(event_id: str, q: str = ""):
+    """'Where is Sharma uncle?': typo-tolerant name search, Hindi and English spellings, via the rule matcher."""
+    ev = load(event_id)
+    words = [w for w in rule_reader.norm(q).split() if w not in SEARCH_NOISE]
+    if not words:
+        return []
+    slot = rule_reader.match(" ".join(words), guests_of(ev))
+    if slot["kind"] != "guest":
+        return []
+    plan = next((p for p in reversed(ev["plans"]) if p["status"] == "ok"), None)
+    labels = {t["id"]: t.get("label") or t["id"] for t in ev["venue"]["tables"]}
+    seat = (plan or {}).get("table_of", {})
+    return [dict(id=c["id"], name=c["label"], detail=c["detail"],
+                 table=labels.get(seat.get(c["id"])) if c["id"] in seat else None) for c in slot["candidates"]]
+
+
 @app.get("/api/events/{event_id}/why/{guest_id}")
 def why_here(event_id: str, guest_id: str):
     ev = load(event_id)

@@ -27,8 +27,18 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   const [rsvpOpen, setRsvpOpen] = useState(false)
   const [diff, setDiff] = useState<{ label: string | null } | null>(null)
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
-  const [tab, setTab] = useState<'rules' | 'goals'>('rules')
+  const [tab, setTab] = useState<'rules' | 'guests' | 'plans'>('rules')
+  const [zoomTo, setZoomTo] = useState<{ id: string; n: number } | null>(null)
   const [sheet, setSheet] = useState(false)          // phone: is the bottom sheet pulled up?
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== '/' || (e.target as HTMLElement).closest('input, textarea, select')) return
+      e.preventDefault(); setTab('guests'); setSheet(true)
+      requestAnimationFrame(() => document.getElementById('guest-search')?.focus())
+    }
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  }, [])
   const rsvpLabel = useRef<string | null>(null)
 
   useEffect(() => { api.event(eventId).then(setEv).catch(e => setLoadError(e.message)) }, [eventId])
@@ -132,7 +142,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
             </div>
             <Legend lens={lens} />
           </div>
-          <VenueMap lens={lens} focusRule={focusRule} venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing} rules={ev.rules}
+          <VenueMap lens={lens} focusRule={focusRule} zoomTo={zoomTo} venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing} rules={ev.rules}
                     highlight={highlight} selectedGuest={why ?? undefined} onSelectGuest={id => { setWhy(id); setSheet(true) }}
                     selectedTable={selected} onSelectTable={id => { setSelected(id); setWhy(null); if (id) setSheet(true) }} onVenueChange={changeVenue} />
           {diff && plan?.diff && plan.kind === 'replan' && (
@@ -157,9 +167,13 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
                              onWhy={id => setWhy(id)} />
               : <>
                   {plan ? <PlanSummary plan={plan} ev={ev} /> : <FirstRun ev={ev} />}
+                  <details className="targets">
+                    <summary>What matters most <span className="faint">sets the targets above</span></summary>
+                    <Goals ev={ev} onChange={w => { setEv({ ...ev, weights: w }); if (plan) setStale('Goals changed. Plan again to apply them.') }} />
+                  </details>
                   <SeatCheck ev={ev} />
-                  <div className="tabs" role="tablist" aria-label="Plan settings">
-                    {([['rules', 'Family rules'], ['goals', 'What matters most']] as const).map(([id, label]) => (
+                  <div className="tabs" role="tablist" aria-label="Panel">
+                    {([['rules', 'Rules'], ['guests', 'Guests'], ['plans', 'Plans']] as const).map(([id, label]) => (
                       <button key={id} role="tab" id={`tab-${id}`} aria-controls={`tp-${id}`} aria-selected={tab === id} onClick={() => setTab(id)}>
                         {tab === id && <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
                         <span className="tab-label">{label}{id === 'rules' && ev.rules.length > 0 && <span className="tab-count">{ev.rules.length}</span>}</span>
@@ -172,7 +186,9 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
                           setEv({ ...ev, rules })
                           if (plan) setStale('Rules changed. Plan again to apply them.')
                         }} />
-                      : <Goals ev={ev} onChange={w => { setEv({ ...ev, weights: w }); if (plan) setStale('Goals changed. Plan again to apply them.') }} />}
+                      : tab === 'guests'
+                      ? <GuestSearch ev={ev} onPick={id => { setWhy(id); setZoomTo({ id, n: Date.now() }) }} />
+                      : <PlanHistory ev={ev} />}
                   </div>
                 </>}
           </div>
@@ -269,6 +285,58 @@ function Goals({ ev, onChange }: { ev: WeddingEvent; onChange: (w: Weights) => v
         </label>
       ))}
     </section>
+  )
+}
+
+/** "Where is Sharma uncle?": search by name, typos and Hindi spellings forgiven. Press / to jump here. */
+function GuestSearch({ ev, onPick }: { ev: WeddingEvent; onPick: (id: string) => void }) {
+  const [q, setQ] = useState('')
+  const [hits, setHits] = useState<Awaited<ReturnType<typeof api.search>> | null>(null)
+  useEffect(() => {
+    if (!q.trim()) return
+    const t = setTimeout(() => api.search(ev.id, q).then(setHits).catch(() => setHits([])), 180)
+    return () => clearTimeout(t)
+  }, [q, ev.id])
+  return (
+    <section className="block guest-search">
+      <label htmlFor="guest-search" className="small muted">Find a guest <kbd>/</kbd></label>
+      <input id="guest-search" type="search" className="rsvp-search" placeholder="Where is Sharma uncle?" value={q}
+             onFocus={e => e.currentTarget.closest("section")?.scrollIntoView({ block: "start", behavior: "smooth" })}
+             autoComplete="off" onChange={e => { setQ(e.target.value); if (!e.target.value.trim()) setHits(null) }} />
+      {hits && hits.length === 0 && <p className="small muted">Nobody by that name. Try a first name or a surname.</p>}
+      {hits && hits.length > 0 && (
+        <ul className="search-hits">
+          {hits.map(h => (
+            <li key={h.id}><button onClick={() => onPick(h.id)} disabled={!h.table}>
+              <span className="sl-name">{h.name}</span>
+              <span className="small faint">{h.detail}</span>
+              <span className="hit-table">{h.table ? `Table ${h.table}` : 'Not seated yet'}</span>
+            </button></li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** Every plan so far: when, what triggered it, and how it scored. */
+function PlanHistory({ ev }: { ev: WeddingEvent }) {
+  if (!ev.plans.length) return <p className="small muted block">No plans yet. Your plans will be listed here as you make them.</p>
+  return (
+    <ol className="plan-history block">
+      {[...ev.plans].reverse().map(p => {
+        const d = p.diff
+        const why = p.kind === 'replan' && d ? `RSVP change: ${d.added.length} added, ${d.moved.length} moved` : p.version === 1 ? 'First plan' : 'Planned again'
+        const time = p.created_at ? new Date(p.created_at * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+        return (
+          <li key={p.version}>
+            <p><strong>Plan {p.version}</strong> <span className="faint small">{time}</span></p>
+            <p className="small muted">{p.status === 'ok' ? why : `Not found: ${p.message}`}</p>
+            {p.status === 'ok' && <p className="small">{p.rules_satisfied[0]}/{p.rules_satisfied[1]} rules kept · warmer half {p.scores.fairness}% · sides mixed {p.scores.side_mix}%</p>}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 

@@ -9,7 +9,7 @@ export type TableScore = { warmth: number; noise: number; accessible: boolean; a
 export type Derived = { tables: Record<string, TableScore>; adjacency: Record<string, string[]>; heat: { cols: number; rows: number; values: number[] } }
 export type Reason = { code: string; [k: string]: unknown }
 export type Plan = {
-  version: number; kind: string; status: 'ok' | 'conflict' | 'no_seats' | 'timeout'; message: string
+  version: number; kind: string; created_at?: number; status: 'ok' | 'conflict' | 'no_seats' | 'timeout'; message: string
   table_of: Record<string, string>; seats: Record<string, [string, number]>; tables: Record<string, string[]>
   reasons: Record<string, Reason[]>; scores: Record<string, number>; rules_satisfied: [number, number]
   conflicts: { key: string; text: string; relax: { action: string; label: string }[] }[]
@@ -65,6 +65,7 @@ export const api = {
   patchRule: (id: string, rid: string, patch: Partial<SavedRule>) => call<SavedRule[]>(`/events/${id}/rules/${rid}`, json('PATCH', patch)),
   deleteRule: (id: string, rid: string) => call<SavedRule[]>(`/events/${id}/rules/${rid}`, { method: 'DELETE' }),
   rsvp: (id: string, guest_ids: string[], rsvp: string) => call<{ changed: number; guests: Guest[] }>(`/events/${id}/rsvp`, json('POST', { guest_ids, rsvp })),
+  search: (id: string, q: string) => call<{ id: string; name: string; detail: string; table: string | null }[]>(`/events/${id}/search?q=${encodeURIComponent(q)}`),
   why: (id: string, gid: string) => call<{ line: string | null }>(`/events/${id}/why/${gid}`),
   plan: (id: string, stable = false) => call<Run>(`/events/${id}/plan`, json('POST', { stable })),
   run: (id: string) => call<Run>(`/runs/${id}`),
