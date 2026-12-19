@@ -7,14 +7,18 @@ import { BrideGroom } from './components/BrideGroom'
 import VenueMap, { FeatureIcon, SymbolMark, type Lens } from './VenueMap'
 import { NEED_FILL } from './lib/needs'
 import Toran from './components/Toran'
+import DemoBar from './Demo'
 import HowItWorks from './HowItWorks'
 import Why from './Why'
 import { familyLine } from './lib/names'
 import { judge, targetFor, type ScoreKey } from './lib/scores'
-import { catererCsv, chart } from './lib/exports'
+import { chart } from './lib/exports'
+import QRCode from 'qrcode'
+import { flushSync } from 'react-dom'
 import './planner.css'
 
-export default function Planner({ eventId, onExit }: { eventId: string; onExit: () => void }) {
+export default function Planner({ eventId, play = false, onExit }: { eventId: string; play?: boolean; onExit: () => void }) {
+  const [demo, setDemo] = useState(play)
   const [ev, setEv] = useState<WeddingEvent | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [run, setRun] = useState<Run | null>(null)
@@ -26,6 +30,13 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   const [why, setWhy] = useState<string | null>(null)
   const [lens, setLens] = useState<Lens>('warmth')
   const [how, setHow] = useState(false)
+  const [printKind, setPrintKind] = useState<PrintKind | null>(null)
+  const [poster, setPoster] = useState(false)
+  const printAs = (k: PrintKind) => {
+    addEventListener('afterprint', () => setPrintKind(null), { once: true })
+    flushSync(() => setPrintKind(k))
+    window.print()
+  }
   const [focusRule, setFocusRule] = useState<string | null>(null)
   const [rsvpOpen, setRsvpOpen] = useState(false)
   const [diff, setDiff] = useState<{ label: string | null } | null>(null)
@@ -81,10 +92,13 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   const prevPlan = okPlans.at(-2) ?? null
   const planning = run?.status === 'running'
 
-  const startPlan = async (stable = false) => {
+  const startPlan = async (stable = false): Promise<Run | null> => {
     setSelected(null); setWhy(null); setDiff(null); setHighlight(new Set())
     if (!stable) rsvpLabel.current = null
-    try { setRun(await api.plan(ev.id, stable)) } catch (e) { setRun({ id: '', step: '', status: 'error', error: (e as Error).message, plan: null }) }
+    try { const r = await api.plan(ev.id, stable); setRun(r); return r } catch (e) {
+      const r: Run = { id: '', step: '', status: 'error', error: (e as Error).message, plan: null }
+      setRun(r); return r
+    }
   }
   const applyRsvp = async (ids: string[], rsvp: 'yes' | 'no', label: string) => {
     setRsvpOpen(false)
@@ -132,6 +146,13 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
         </div>
       </header>
       <Toran />
+      {demo && (
+        <DemoBar ev={ev} startPlan={startPlan}
+                 onRules={rules => setEv(e => e && { ...e, rules })}
+                 onGuests={(guests, label) => { setEv(e => e && { ...e, guests }); rsvpLabel.current = label }}
+                 showWhy={id => { setWhy(id || null); setZoomTo({ id, n: Date.now() }); setSheet(!!id) }}
+                 onDone={() => { setDemo(false); history.replaceState(null, '', `#/e/${ev.id}`) }} />
+      )}
 
       <main className="workspace">
         <section className="map-wrap" aria-label="Venue map">
@@ -193,7 +214,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
                         }} />
                       : tab === 'guests'
                       ? <GuestSearch ev={ev} onPick={id => { setWhy(id); setZoomTo({ id, n: Date.now() }) }} />
-                      : <PlanHistory ev={ev} plan={plan} guests={guests} />}
+                      : <PlanHistory ev={ev} plan={plan} onPrint={printAs} onPoster={() => setPoster(true)} />}
                   </div>
                 </>}
           </div>
@@ -215,7 +236,8 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
         </aside>
       </main>
       <HowItWorks ev={ev} run={run} open={how} onClose={() => setHow(false)} />
-      {plan?.status === 'ok' && <PrintChart ev={ev} plan={plan} guests={guests} />}
+      <PosterDialog ev={ev} open={poster} onClose={() => setPoster(false)} onPrint={() => printAs('poster')} />
+      {printKind && <Printout kind={printKind} ev={ev} plan={plan} guests={guests} />}
       {rsvpOpen && <RsvpDialog guests={ev.guests} onApply={applyRsvp} onClose={() => setRsvpOpen(false)} />}
     </div>
   )
@@ -344,22 +366,31 @@ function GuestSearch({ ev, onPick }: { ev: WeddingEvent; onPick: (id: string) =>
 }
 
 /** Every plan so far: when, what triggered it, and how it scored. */
-function PlanHistory({ ev, plan, guests }: { ev: WeddingEvent; plan: Plan | null; guests: Record<string, Guest> }) {
+function PlanHistory({ ev, plan, onPrint, onPoster }: { ev: WeddingEvent; plan: Plan | null; onPrint: (k: PrintKind) => void; onPoster: () => void }) {
+  const [csvError, setCsvError] = useState<string | null>(null)
   if (!ev.plans.length) return <p className="small muted block">No plans yet. Your plans will be listed here as you make them.</p>
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([catererCsv(plan!, ev.venue, guests)], { type: 'text/csv;charset=utf-8' }))
-    Object.assign(document.createElement('a'), { href: url, download: `${ev.name} - caterer.csv` }).click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  const download = async () => {
+    setCsvError(null)
+    try {
+      const url = URL.createObjectURL(new Blob([await api.exportCsv(ev.id)], { type: 'text/csv;charset=utf-8' }))
+      Object.assign(document.createElement('a'), { href: url, download: `${ev.name} - caterer.csv` }).click()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (e) {
+      setCsvError((e as Error).message)
+    }
   }
   return (
     <>
     {plan?.status === 'ok' && (
       <div className="exports block">
-        <p className="small muted">For the venue team and the caterer, from plan {plan.version}:</p>
+        <p className="small muted">For the venue team, the caterer and the guests, from plan {plan.version}:</p>
         <div className="export-btns">
-          <button className="btn" onClick={() => window.print()}>Print seating chart</button>
+          <button className="btn" onClick={onPoster}>Guest finder QR</button>
+          <button className="btn" onClick={() => onPrint('chart')}>Print seating chart</button>
+          <button className="btn" onClick={() => onPrint('cards')}>Print table cards</button>
           <button className="btn" onClick={download}>Caterer CSV</button>
         </div>
+        {csvError && <p className="small error" role="alert">{csvError}</p>}
       </div>
     )}
     <ol className="plan-history block">
@@ -380,14 +411,32 @@ function PlanHistory({ ev, plan, guests }: { ev: WeddingEvent; plan: Plan | null
   )
 }
 
-/** Printed seating chart for the venue team: table, then names in seat order. Screen never shows it. */
-function PrintChart({ ev, plan, guests }: { ev: WeddingEvent; plan: Plan; guests: Record<string, Guest> }) {
+type PrintKind = 'chart' | 'cards' | 'poster'
+
+const finderUrl = (ev: WeddingEvent) => `${location.origin}${location.pathname}#/find/${ev.token}`
+
+/** What the browser prints (Save as PDF works too). Mounted only while printing. */
+function Printout({ kind, ev, plan, guests }: { kind: PrintKind; ev: WeddingEvent; plan: Plan | null; guests: Record<string, Guest> }) {
+  if (kind === 'poster') return <section className="print-now"><Poster ev={ev} /></section>
+  if (!plan || plan.status !== 'ok') return null
+  const tables = chart(plan, ev.venue, guests)
+  if (kind === 'cards') return (
+    <section className="print-now print-cards">
+      {tables.map(t => (
+        <article key={t.label} className="tcard">
+          <p className="tcard-wed">{ev.name}</p>
+          <h2>Table {t.label}</h2>
+          <ul>{t.people.map(g => <li key={g.id}>{g.name}</li>)}</ul>
+        </article>
+      ))}
+    </section>
+  )
   return (
-    <section className="print-chart" aria-hidden="true">
+    <section className="print-now print-chart">
       <h1>{ev.name} · seating chart</h1>
       <p>Plan {plan.version} · {Object.keys(plan.seats).length} guests</p>
       <div className="pc-grid">
-        {chart(plan, ev.venue, guests).map(t => (
+        {tables.map(t => (
           <div key={t.label} className="pc-table">
             <h2>Table {t.label}</h2>
             <ol>{t.people.map(g => <li key={g.id}>{g.name}{g.tags.includes('wheelchair') ? ' (wheelchair)' : ''}</li>)}</ol>
@@ -395,6 +444,43 @@ function PrintChart({ ev, plan, guests }: { ev: WeddingEvent; plan: Plan; guests
         ))}
       </div>
     </section>
+  )
+}
+
+/** The entrance poster: scan, type your name, see your table. */
+function Poster({ ev }: { ev: WeddingEvent }) {
+  const url = finderUrl(ev)
+  const [svg, setSvg] = useState('')
+  useEffect(() => { QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }).then(setSvg) }, [url])
+  return (
+    <div className="poster">
+      <p className="poster-wed">{ev.name}</p>
+      <h2 lang="hi">अपनी मेज़ खोजें</h2>
+      <p className="poster-en">Find your table</p>
+      <div className="poster-qr" role="img" aria-label="QR code for the guest finder" dangerouslySetInnerHTML={{ __html: svg }} />
+      <p className="poster-how">Scan with your phone camera and type your name.<br /><span lang="hi">फ़ोन कैमरे से स्कैन करें और अपना नाम लिखें।</span></p>
+      <p className="poster-url">{url}</p>
+    </div>
+  )
+}
+
+function PosterDialog({ ev, open, onClose, onPrint }: { ev: WeddingEvent; open: boolean; onClose: () => void; onPrint: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { if (open) ref.current?.showModal(); else ref.current?.close() }, [open])
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname)
+  return (
+    <dialog ref={ref} className="how poster-dlg" onClose={onClose} aria-labelledby="poster-title">
+      <div className="how-head">
+        <h2 id="poster-title">Guest finder poster</h2>
+        <button className="btn btn-quiet" onClick={onClose}>Close</button>
+      </div>
+      {open && <Poster ev={ev} />}
+      {local && <p className="notice small">This copy runs on this computer, so the QR link only opens here. Once the app is deployed, it opens on any phone.</p>}
+      <div className="export-btns">
+        <button className="btn btn-primary" onClick={onPrint}>Print poster</button>
+        <a className="btn" href={finderUrl(ev)} target="_blank" rel="noopener">Open the finder</a>
+      </div>
+    </dialog>
   )
 }
 

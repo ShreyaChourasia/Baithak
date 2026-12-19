@@ -99,7 +99,7 @@ def solve_step(event, rules, stable: bool, held: dict[str, int] | None = None, *
         t.capacity -= (held or {}).get(t.id, 0)
     return solver.solve(guests_of(event), venue, rules,
                         Weights(**event.get("weights", {})), previous=previous, locks=event.get("locks", {}),
-                        time_limit=event.get("time_limit", 10))
+                        time_limit=event.get("time_limit", 10), work_limit=event.get("work_limit"))
 
 
 def explain(event, result, **_):

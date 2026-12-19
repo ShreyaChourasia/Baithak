@@ -1,0 +1,41 @@
+.finder { min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--ui); display: flex; flex-direction: column; }
+.fd-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px 0; max-width: 560px; width: 100%; margin: 0 auto; }
+.fd-wedding { margin: 0; font: 400 var(--t-m) var(--display); color: var(--ink-2); }
+.fd-lang { display: inline-flex; border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; background: var(--surface); }
+.fd-lang button { border: 0; background: none; font: 600 var(--t-s) var(--ui); padding: 6px 14px; border-radius: 999px; color: var(--ink-2); min-height: 36px; cursor: pointer; }
+.fd-lang button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.fd-main { flex: 1; padding: 28px 20px 40px; max-width: 560px; width: 100%; margin: 0 auto; }
+.fd-title { font: 400 var(--t-xl)/1.1 var(--display); margin: 0 0 24px; }
+.fd-form { display: grid; gap: 8px; }
+.fd-form label { font-weight: 600; }
+.fd-form input { font: 400 1.25rem var(--ui); padding: 14px 16px; border: 1.5px solid var(--line-2); border-radius: 14px; background: var(--surface); color: var(--ink); min-height: 56px; }
+.fd-form input:focus-visible { outline: 3px solid var(--accent-soft); border-color: var(--accent); }
+.fd-hint { margin: 0 0 8px; color: var(--ink-3); font-size: var(--t-s); }
+.fd-btn { font: 600 1.125rem var(--ui); min-height: 56px; border-radius: 14px; border: 0; background: var(--ink); color: var(--paper); cursor: pointer; padding: 0 20px; }
+.fd-btn:disabled { opacity: 0.45; cursor: default; }
+.fd-quiet { background: none; color: var(--ink); border: 1.5px solid var(--line-2); width: 100%; }
+.fd-msg { margin: 18px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--surface-2); color: var(--ink-2); line-height: 1.5; }
+.fd-pick { margin-top: 24px; }
+.fd-pick p { font-weight: 600; margin: 0 0 10px; }
+.fd-pick ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fd-pick button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 14px 16px; min-height: 64px; border: 1.5px solid var(--line-2); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.fd-pick button:hover, .fd-pick button:focus-visible { border-color: var(--accent); }
+.fd-pick strong { font-size: 1.15rem; }
+.fd-pick span { color: var(--ink-3); font-size: var(--t-s); }
+.fd-answer { display: grid; gap: 10px; animation: fd-in 0.5s var(--ease-out, ease-out) both; }
+.fd-who { margin: 0; color: var(--ink-2); }
+.fd-table { margin: 0; font: 400 clamp(4rem, 22vw, 6.5rem)/1 var(--display); }
+.fd-table span { font-size: 0.4em; color: var(--ink-2); display: block; margin-bottom: 6px; }
+.fd-walk { margin: 0 0 8px; line-height: 1.5; }
+.fd-map { width: 100%; height: auto; }
+.fd-tent { fill: var(--paper); stroke: var(--line-2); stroke-width: 0.3; }
+.fd-stage { fill: var(--surface-2); stroke: var(--line-2); stroke-width: 0.2; }
+.fd-other { fill: none; stroke: var(--line-2); stroke-width: 0.25; }
+.fd-me { fill: var(--accent); }
+.fd-me-num { fill: #fff; font: 700 2px var(--ui); text-anchor: middle; }
+.fd-door { fill: var(--cold); }
+.fd-label { fill: var(--ink-2); font: 600 1.7px var(--ui); text-anchor: middle; }
+.fd-path { fill: none; stroke: var(--accent); stroke-width: 0.45; stroke-dasharray: 0.1 1; stroke-linecap: round; animation: fd-walk 1.2s linear infinite; }
+@keyframes fd-walk { to { stroke-dashoffset: -1.1; } }
+@keyframes fd-in { from { opacity: 0; translate: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .fd-path, .fd-answer { animation: none; } }

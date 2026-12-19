@@ -56,9 +56,34 @@ try possible ho sake preferably koshish ek door dur mat na nahi not away tables 
 wale wali vale vali family side who that this""".split())
 
 
+_CONS = dict(zip("कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहक़ख़ग़ज़ड़ढ़फ़",
+                 "k kh g gh n ch chh j jh n t th d dh n t th d dh n p f b bh m y r l v sh sh s h k kh g z r rh f".split()))
+_VOWEL = dict(zip("अआइईउऊऋएऐओऔ", "a aa i ee u oo ri e ai o au".split()))
+_MATRA = dict(zip("ािीुूृेैोौ", "aa i ee u oo ri e ai o au".split()))
+
+
+def translit(s: str) -> str:
+    """Devanagari names to Latin, close enough for phon(): राकेश शर्मा -> rakesh sharmaa."""
+    out, pending = [], False          # pending: the consonant's inherent 'a' not yet decided
+    for ch in s:
+        if ch in _MATRA or ch == "्":
+            out.append(_MATRA.get(ch, "")); pending = False; continue
+        if pending and (ch in _CONS or ch in "ंँ"):
+            out.append("a")
+        pending = False
+        if ch in _CONS:
+            out.append(_CONS[ch]); pending = True
+            continue
+        if ch in "ंँ":
+            out.append("n")
+        else:
+            out.append(_VOWEL.get(ch, "" if "\u0900" <= ch <= "\u097f" else ch))
+    return "".join(out)                # a word's final consonant drops its 'a': शर्मा keeps aa, राकेश ends in sh
+
+
 def norm(s: str) -> str:
-    for dev, lat in DEVANAGARI.items():
-        s = s.replace(dev, f" {lat} ")
+    s = " ".join(DEVANAGARI.get(w, w) for w in s.split())   # whole words only: के must not match inside राकेश
+    s = translit(s)
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     s = re.sub(r"'s\b", "s", s)
     return re.sub(r"[^a-z0-9 ]+", " ", s).strip()
@@ -294,6 +319,8 @@ def summarize(event: dict, draft: dict) -> dict:
 
 
 if __name__ == "__main__":  # self-check against the seed wedding
+    assert [phon(t) for t in norm("राकेश शर्मा").split()] == [phon("rakesh"), phon("sharma")], norm("राकेश शर्मा")
+    assert norm("दादी हीटर के पास") == "dadi heater ke paas"
     import csv
     from pathlib import Path
 

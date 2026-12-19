@@ -25,7 +25,7 @@ type Props = {
   rules?: SavedRule[]
   lens?: Lens
   focusRule?: string | null        // Rules lens: show just this rule
-  zoomTo?: { id: string; n: number } | null   // guest search: pan and zoom to this guest, pulse their seat
+  zoomTo?: { id: string; n: number } | null   // guest search: pan and zoom to this guest, pulse their seat ('' = fit)
 }
 export type Lens = 'warmth' | 'sides' | 'needs' | 'rules'
 type View = { x: number; y: number; w: number; h: number }
@@ -299,6 +299,8 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
   const focusTables = !!selectedTable && !editing
   const [pulse, setPulse] = useState<string | null>(null)
   useEffect(() => {
+    // empty id: back to the whole tent
+    if (zoomTo && !zoomTo.id) { setView(null); return }  // oxlint-disable-line react/set-state-in-effect
     const d = zoomTo && dots.find(d => d.g.id === zoomTo.id && !d.ghost)
     if (!d) return
     const w = fit.w * 0.42, h = fit.h * 0.42

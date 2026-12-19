@@ -4,6 +4,8 @@ Same routes the AWS API Gateway will expose. Events live in memory and in .data/
 """
 from __future__ import annotations
 
+import csv
+import io
 import json
 import os
 import secrets
@@ -13,15 +15,16 @@ import uuid
 from dataclasses import asdict
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
-from solver import Rule, Weights, describe_rule, venue_from_dict
+from solver import Rule, Weights, check_rules, describe_rule, venue_from_dict
+from solver.scores import table_scores
 from solver.scores import clear_ramp
 
 from . import rules as rule_reader
 from .importer import parse_guests
-from .workflow import STEPS, PlanError, derived, guests_of, run_plan
+from .workflow import STEPS, PlanError, derived, guests_of, read_rules, run_plan
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / ".data"
@@ -62,18 +65,31 @@ def public(ev) -> dict:
             "derived": derived(ev["venue"]), "steps": [dict(id=i, label=l) for i, l in STEPS]}
 
 
+def store_new(ev):
+    """Save a new event plus a small token -> event index, so the public finder can look it up by token
+    through the same store()/load() that will move to DynamoDB."""
+    store(ev)
+    store(dict(id=f"tok-{ev['token']}", event_id=ev["id"]))
+
+
+def latest_plan(ev):
+    return next((p for p in reversed(ev["plans"]) if p["status"] == "ok"), None)
+
+
 def new_event(name, guests, venue) -> dict:
     return dict(id=uuid.uuid4().hex[:12], token=secrets.token_urlsafe(9), name=name, guests=guests, venue=venue,
                 rules=[], weights=asdict(Weights()), locks={}, plans=[])
 
 
 @app.post("/api/events/demo")
-def create_demo():
+def create_demo(play: bool = False):
     with open(ROOT / "data/seed_wedding.csv", encoding="utf-8") as f:
         guests = parse_guests("seed.csv", f.read().encode())["guests"]
     venue = json.loads((ROOT / "data/seed_venue.json").read_text())
     ev = new_event("Priya weds Arjun", guests, venue)
-    store(ev)
+    if play:
+        ev["work_limit"] = 20.0  # Play demo: fixed solver work, so every run gives the same plan
+    store_new(ev)
     return public(ev)
 
 
@@ -84,7 +100,7 @@ async def create_from_upload(file: UploadFile):
         return dict(event=None, **out)
     venue = json.loads((ROOT / "data/seed_venue.json").read_text())
     ev = new_event("Our wedding", out["guests"], venue)
-    store(ev)
+    store_new(ev)
     return dict(event=public(ev), **out)
 
 
@@ -303,3 +319,106 @@ def why_here(event_id: str, guest_id: str):
     g = next(g for g in ev["guests"] if g["id"] == guest_id)
     facts = [r["text"] for r in plan["reasons"][guest_id]]
     return dict(line=rule_reader.rephrase(g["name"], facts))
+
+
+# ---------- public guest finder (QR at the entrance) ----------
+
+@app.get("/api/find/{token}")
+def find_seat(token: str, q: str = ""):
+    """Only the matching guests' own name, family name and table. No phones, no list, no other guests."""
+    try:
+        ev = load(load(f"tok-{token}")["event_id"])
+    except HTTPException:
+        raise HTTPException(404, "This finder link isn't valid. Please ask the family for the QR code.")
+    plan = latest_plan(ev)
+    v = ev["venue"]
+    out = dict(wedding=ev["name"], ready=bool(plan), matches=[],
+               venue=dict(width=v["width"], height=v["height"],
+                          tables=[dict(id=t["id"], label=t.get("label") or t["id"], x=t["x"], y=t["y"]) for t in v["tables"]],
+                          features=[f for f in v["features"] if f["kind"] in ("entrance", "stage", "ramp")]))
+    words = [w for w in rule_reader.norm(q).split() if w not in SEARCH_NOISE]
+    if not plan or len("".join(words)) < 3:
+        return out
+    slot = rule_reader.match(" ".join(words), guests_of(ev))
+    seat = plan["table_of"]
+    labels = {t["id"]: t.get("label") or t["id"] for t in v["tables"]}
+    if slot["kind"] == "guest":
+        out["matches"] = [dict(name=c["label"], family=c["label"].split()[-1], table=labels[seat[c["id"]]], table_id=seat[c["id"]])
+                          for c in slot["candidates"] if c["id"] in seat][:5]
+    return out
+
+
+# ---------- exports ----------
+
+@app.get("/api/events/{event_id}/export.csv")
+def export_csv(event_id: str):
+    """Caterer and decorator sheet: table, guest, diet, language, needs."""
+    ev = load(event_id)
+    plan = latest_plan(ev)
+    if not plan:
+        raise HTTPException(409, "Plan seating first.")
+    by_id = {g["id"]: g for g in ev["guests"]}
+    buf = io.StringIO()
+    w = csv.writer(buf, quoting=csv.QUOTE_ALL)
+    w.writerow(["Table", "Guest", "Diet", "Language", "Needs"])
+    for t in ev["venue"]["tables"]:
+        for gid in plan["tables"].get(t["id"], []):
+            g = by_id[gid]
+            needs = [x for x in g.get("tags", []) if x in ("wheelchair", "hearing", "infant")]
+            if (g.get("age") or 0) >= 75:
+                needs.insert(0, "elder 75+")
+            w.writerow([t.get("label") or t["id"], g["name"], g.get("dietary") or "not given", g.get("language") or "", "; ".join(needs)])
+    return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{ev["name"]} - caterer.csv"'})
+
+
+# ---------- drag to reseat ----------
+
+class MoveIn(BaseModel):
+    guest_id: str
+    table: str
+
+
+@app.post("/api/events/{event_id}/check-move")
+def check_move(event_id: str, body: MoveIn):
+    """Would moving this guest to that table break a hard rule? Nothing is saved."""
+    ev = load(event_id)
+    plan = latest_plan(ev)
+    if not plan or body.guest_id not in plan["table_of"]:
+        raise HTTPException(409, "This guest isn't seated in the current plan.")
+    venue = venue_from_dict(ev["venue"])
+    if body.table not in {t.id for t in venue.tables}:
+        raise HTTPException(404, "No such table.")
+    table_of = {**plan["table_of"], body.guest_id: body.table}
+    by_id = {g.id: g for g in guests_of(ev)}
+    g = by_id[body.guest_id]
+    label = next(t.label or t.id for t in venue.tables if t.id == body.table)
+    broken = []
+    if g.wheelchair and not table_scores(venue)[body.table].accessible:
+        broken.append(f"{g.name} uses a wheelchair, and Table {label} is off the ramp path.")
+    hard = [r for r in read_rules(ev) if r.hard]
+    texts = {r["id"]: r["text"] for r in rule_texts(ev)}
+    ok = check_rules(hard, table_of, venue, by_id)
+    broken += [texts.get(r.id, r.source_text) for r in hard if not ok[r.id]]
+    full = sum(1 for t in table_of.values() if t == body.table) > next(t.capacity for t in venue.tables if t.id == body.table)
+    return dict(broken=broken, full=full, table=label, guest=g.name)
+
+
+class LockIn(BaseModel):
+    guest_id: str
+    table: str | None = None   # None unlocks
+
+
+@app.put("/api/events/{event_id}/locks")
+def set_lock(event_id: str, body: LockIn):
+    """'Keep here': the solver keeps this guest (and their family unit) at this table in every next plan."""
+    ev = load(event_id)
+    locks = ev.setdefault("locks", {})
+    if body.table:
+        if body.table not in {t["id"] for t in ev["venue"]["tables"]}:
+            raise HTTPException(404, "No such table.")
+        locks[body.guest_id] = body.table
+    else:
+        locks.pop(body.guest_id, None)
+    store(ev)
+    return dict(locks=locks)

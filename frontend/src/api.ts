@@ -30,6 +30,11 @@ export type WeddingEvent = {
   id: string; token: string; name: string; guests: Guest[]; venue: Venue; rules: SavedRule[]; weights: Weights
   locks: Record<string, string>; hold_late?: boolean; plans: Plan[]; derived: Derived; steps: { id: string; label: string }[]
 }
+export type FindResult = {
+  wedding: string; ready: boolean; matches: { name: string; family: string; table: string; table_id: string }[]
+  venue: { width: number; height: number; tables: { id: string; label: string; x: number; y: number }[]; features: Feature[] }
+}
+export type MoveCheck = { broken: string[]; full: boolean; table: string; guest: string }
 export type Run = { id: string; step: string; status: 'running' | 'done' | 'error'; error: string | null; plan: Plan | null; timings?: Record<string, number> }
 export type ImportIssue = { row: number; name?: string; message: string }
 export type ImportResult = { event: WeddingEvent | null; guests: Guest[]; errors: ImportIssue[]; warnings: ImportIssue[] }
@@ -41,7 +46,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new Error("Can't reach the planner server. Check that it's running and try again.")
   }
-  const body = await res.json().catch(() => null)
+  const body = res.headers.get('content-type')?.includes('json') ? await res.json().catch(() => null) : await res.text()
   if (!res.ok) throw new Error(body?.detail ?? `The server said ${res.status}. Try again.`)
   return body as T
 }
@@ -51,7 +56,7 @@ const json = (method: string, body: unknown): RequestInit => ({
 })
 
 export const api = {
-  demo: () => call<WeddingEvent>('/events/demo', { method: 'POST' }),
+  demo: (play = false) => call<WeddingEvent>(`/events/demo${play ? '?play=true' : ''}`, { method: 'POST' }),
   demoVenue: () => call<{ venue: Venue; derived: Derived }>('/demo-venue'),
   upload: (file: File) => {
     const form = new FormData()
@@ -73,4 +78,8 @@ export const api = {
   why: (id: string, gid: string) => call<{ line: string | null }>(`/events/${id}/why/${gid}`),
   plan: (id: string, stable = false) => call<Run>(`/events/${id}/plan`, json('POST', { stable })),
   run: (id: string) => call<Run>(`/runs/${id}`),
+  find: (token: string, q: string) => call<FindResult>(`/find/${encodeURIComponent(token)}?q=${encodeURIComponent(q)}`),
+  exportCsv: (id: string) => call<string>(`/events/${id}/export.csv`),
+  checkMove: (id: string, guest_id: string, table: string) => call<MoveCheck>(`/events/${id}/check-move`, json('POST', { guest_id, table })),
+  lock: (id: string, guest_id: string, table: string | null) => call<{ locks: Record<string, string> }>(`/events/${id}/locks`, json('PUT', { guest_id, table })),
 }
