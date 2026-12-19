@@ -17,6 +17,26 @@ type Controls = {
 }
 
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+const SOUND_KEY = 'baithak.demo-sound'
+
+/** Read a caption aloud with the browser's own voice (Indian English if installed). Resolves when done,
+ *  or after a word-count estimate if the browser never reports the end (some headless or voiceless setups). */
+function speak(text: string): Promise<void> {
+  const synth = window.speechSynthesis
+  if (!synth) return Promise.resolve()
+  synth.cancel()
+  const u = new SpeechSynthesisUtterance(text.replace(/ · /g, ', ').replace(/[“”]/g, ''))
+  const voices = synth.getVoices()
+  u.voice = voices.find(v => v.lang === 'en-IN') ?? voices.find(v => v.lang.startsWith('en')) ?? null
+  u.lang = u.voice?.lang ?? 'en-IN'
+  u.rate = 0.98
+  const words = text.split(/\s+/).length
+  return new Promise(resolve => {
+    const fallback = setTimeout(resolve, 1500 + words * 450)
+    u.onend = u.onerror = () => { clearTimeout(fallback); resolve() }
+    synth.speak(u)
+  })
+}
 
 export default function DemoBar({ ev, startPlan, onRules, onGuests, showWhy, onDone }: Controls) {
   const [step, setStep] = useState(0)
@@ -24,13 +44,23 @@ export default function DemoBar({ ev, startPlan, onRules, onGuests, showWhy, onD
   const [state, setState] = useState<'running' | 'done' | 'error'>('running')
   const stop = useRef(false)
   const started = useRef(false)
+  const [sound, setSound] = useState(() => localStorage.getItem(SOUND_KEY) !== 'off')
+  const soundRef = useRef(sound)
+  const toggleSound = () => {
+    const on = !sound
+    setSound(on); soundRef.current = on
+    localStorage.setItem(SOUND_KEY, on ? 'on' : 'off')
+    if (!on) window.speechSynthesis?.cancel()
+  }
+  useEffect(() => () => window.speechSynthesis?.cancel(), [])   // leaving the planner stops the voice
 
   useEffect(() => {
     if (started.current) return       // StrictMode mounts twice in dev; run the story once
     started.current = true
     const say = async (n: number, text: string, ms: number) => {
       if (stop.current) throw new Error('stopped')
-      setStep(n); setLine(text); await sleep(ms)
+      setStep(n); setLine(text)
+      await Promise.all([sleep(ms), soundRef.current ? speak(text) : null])   // the caption stays up until it's been read
       if (stop.current) throw new Error('stopped')
     }
     const plan = async (stable: boolean): Promise<Plan> => {
@@ -94,7 +124,10 @@ export default function DemoBar({ ev, startPlan, onRules, onGuests, showWhy, onD
       <span className="demo-tag">{state === 'error' ? `Demo stopped at step ${step}` : state === 'done' ? 'Demo finished' : `Demo · step ${step} of ${STEPS}`}</span>
       <p>{line}</p>
       {state === 'running'
-        ? <button className="btn btn-quiet" onClick={() => { stop.current = true }}>Stop demo</button>
+        ? <>
+            <button className="btn btn-quiet" onClick={toggleSound} aria-pressed={sound}>{sound ? 'Sound on' : 'Sound off'}</button>
+            <button className="btn btn-quiet" onClick={() => { stop.current = true; window.speechSynthesis?.cancel() }}>Stop demo</button>
+          </>
         : <button className="btn" onClick={onDone}>Close</button>}
     </div>
   )
