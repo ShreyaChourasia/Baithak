@@ -1,4 +1,4 @@
-"""Build the frontend against the deployed API and publish it to Amplify Hosting (manual deploy, no Git hookup).
+"""Build the frontend and publish it to Amplify Hosting (manual deploy, no Git hookup).
 
 Usage: python scripts/deploy_frontend.py [stack-name]   (needs AWS credentials, npm, and a deployed SAM stack)
 """
@@ -20,7 +20,8 @@ FRONT = Path(__file__).resolve().parents[1] / "frontend"
 out = {o["OutputKey"]: o["OutputValue"] for o in
        boto3.client("cloudformation", region_name=REGION).describe_stacks(StackName=STACK)["Stacks"][0]["Outputs"]}
 npm = "npm.cmd" if os.name == "nt" else "npm"
-subprocess.run([npm, "run", "build"], cwd=FRONT, check=True, env={**os.environ, "VITE_API_BASE": out["ApiUrl"]})
+# Same-origin build: Amplify rewrites /api/* to API Gateway (template.yaml FrontendApp CustomRules).
+subprocess.run([npm, "run", "build"], cwd=FRONT, check=True, env={k: v for k, v in os.environ.items() if k != "VITE_API_BASE"})
 
 buf = io.BytesIO()
 with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:

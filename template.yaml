@@ -6,9 +6,6 @@ Parameters:
   BedrockModelId:
     Type: String
     Default: global.amazon.nova-2-lite-v1:0
-  AllowOrigins:
-    Type: String
-    Default: "*"
 
 Globals:
   Function:
@@ -47,10 +44,11 @@ Resources:
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
-      CorsConfiguration:
-        AllowOrigins: [!Ref AllowOrigins]
-        AllowMethods: ["*"]
-        AllowHeaders: ["*"]
+      # No CORS: the browser reaches the API only through the Amplify /api proxy (same origin).
+      # Throttles are stage-wide caps (HTTP APIs have no per-client limits) to protect credits.
+      DefaultRouteSettings: { ThrottlingRateLimit: 20, ThrottlingBurstLimit: 40 }
+      RouteSettings:
+        "POST /api/events/{event_id}/plan": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 5 }
 
   ApiFunction:
     Type: AWS::Serverless::Function
@@ -61,7 +59,6 @@ Resources:
       Environment:
         Variables:
           PLAN_STATE_MACHINE_ARN: !Ref PlanStateMachine
-          ALLOW_ORIGINS: !Ref AllowOrigins
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Table }
         - S3CrudPolicy: { BucketName: !Ref EventsBucket }
@@ -77,6 +74,9 @@ Resources:
         Api:
           Type: HttpApi
           Properties: { ApiId: !Ref HttpApi, Path: "/{proxy+}", Method: ANY }
+        Plan:   # own route so solves get a tighter throttle
+          Type: HttpApi
+          Properties: { ApiId: !Ref HttpApi, Path: "/api/events/{event_id}/plan", Method: POST }
         KeepWarm:
           Type: ScheduleV2
           Properties: { ScheduleExpression: rate(5 minutes), Input: '{"warm": true}' }
@@ -120,6 +120,9 @@ Resources:
     Properties:
       Name: !Sub ${AWS::StackName}-web
       CustomRules:
+        - Source: /api/<*>
+          Target: !Sub https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com/api/<*>
+          Status: "200"
         - { Source: /<*>, Target: /index.html, Status: "404-200" }
 
   FrontendBranch:

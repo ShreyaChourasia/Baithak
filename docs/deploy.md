@@ -18,9 +18,12 @@ Outputs: `ApiUrl`, `WebUrl`, `StateMachineArn`, `AmplifyAppId`.
 
 ## Frontend (Amplify Hosting)
 ```sh
-python scripts/deploy_frontend.py    # builds with VITE_API_BASE=<ApiUrl>, zips dist/, publishes to the Amplify branch "main"
+python scripts/deploy_frontend.py    # builds, zips dist/, publishes to the Amplify branch "main"
 ```
 Needs boto3 (`pip install -e ".[api]"`).
+
+Amplify proxies `/api/*` to API Gateway, so the browser only talks to the site's own domain (no CORS).
+Custom domain `baithak.parthg.me`: attached with `aws amplify create-domain-association`; Cloudflare holds 2 DNS-only CNAMEs (the subdomain and the certificate check). Keep both.
 
 ## Check it
 - `GET <ApiUrl>/api/runtime` returns `{"where": "aws", ...}`.

@@ -30,10 +30,11 @@ db = get_store(ROOT)
 events: dict[str, dict] = getattr(db, "events", {})   # local only; tests poke at it
 lock = threading.Lock()  # ponytail: one global lock; fine for one planner on a laptop
 
-if ON_AWS:
-    from fastapi.middleware.cors import CORSMiddleware
-    app.add_middleware(CORSMiddleware, allow_origins=os.environ.get("ALLOW_ORIGINS", "*").split(","),
-                       allow_methods=["*"], allow_headers=["*"])
+@app.middleware("http")
+async def no_store(request, call_next):
+    resp = await call_next(request)
+    resp.headers["Cache-Control"] = "no-store"   # the Amplify CDN proxies /api: never cache run progress
+    return resp
 
 
 def store(ev):
