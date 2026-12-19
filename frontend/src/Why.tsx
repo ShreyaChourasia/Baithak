@@ -2,12 +2,17 @@ import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { api, type Guest, type Plan } from './api'
 
+const ORDER = ['LOCKED', 'APART_FROM', 'RULE', 'WARM_PRIORITY', 'ON_RAMP', 'MOVED', 'WITH_FAMILY', 'WITH_GROUP', 'QUIET', 'STAGE_VIEW']
+
 /** "Why here?" for one guest, in the side panel: only the solver's own reasons for this guest. */
 export default function Why({ eventId, guest, plan, onClose, onTable }: {
   eventId: string; guest: Guest; plan: Plan; onClose: () => void; onTable: (id: string) => void
 }) {
   const [line, setLine] = useState<string | null>(null)
-  const [head, ...rest] = plan.reasons[guest.id] ?? []
+  const [head, ...others] = plan.reasons[guest.id] ?? []
+  // 1 to 3 reasons, only ones the solver recorded for this guest, most telling first
+  const rank = (c: string) => { const i = ORDER.indexOf(c); return i < 0 ? ORDER.length : i }
+  const rest = others.filter(r => r.code !== 'STAYED').sort((a, b) => rank(a.code) - rank(b.code)).slice(0, 3)
 
   useEffect(() => {
     let live = true

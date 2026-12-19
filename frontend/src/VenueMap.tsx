@@ -2,6 +2,7 @@ import { gsap } from 'gsap'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Derived, Feature, Guest, Plan, SavedRule, Table, Venue } from './api'
 import { BrideGroom } from './components/BrideGroom'
+import { NEED_FILL } from './lib/needs'
 
 const SEAT_R = 1.55   // metres from table centre to seat
 const TABLE_R = 1.0
@@ -45,7 +46,6 @@ export function SymbolMark({ sym }: { sym: string }) {
   if (sym === 'wheelchair') return <><circle cx=".5" cy=".55" r=".22" {...st} strokeWidth={0.09} /><path d="M.5 .2 v.35 h.18" {...st} strokeWidth={0.09} /></>
   return <path d="M.4 .28 q.16 .22 0 .44 M.56 .2 q.26 .3 0 .6" {...st} strokeWidth={0.09} />
 }
-export const NEED_FILL: Record<string, string> = { elder: '#7a3f8f', infant: '#c2410c', wheelchair: '#1d4ed8', hearing: '#0f766e' }
 function DotPatterns() {
   return <>{Object.entries(NEED_FILL).map(([sym, fill]) => (
     <pattern key={sym} id={`dp-${sym}`} patternContentUnits="objectBoundingBox" width="1" height="1">

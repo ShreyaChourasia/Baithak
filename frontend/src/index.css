@@ -27,7 +27,7 @@
   --peacock-soft: #e1f2ef;
   --accent: #3b4aa8;       /* UI accent (selection, focus, links): indigo, because amber means warmth and pink/teal mean sides */
   --accent-soft: #eceefa;
-  --ok: #0f766e; --near: #8a5a12; --off: #a8243a;   /* score status: on target / close / off target */
+  --ok: #2e7d4f; --near: #8a5a12; --off: #a8243a;   /* score status: on target / close / off target */
   /* type scale: four sizes on the whole screen */
   --t-s: 0.8rem;           /* 13.6 px: meta, labels, legend */
   --t-m: 1rem;             /* 17 px: body, buttons */

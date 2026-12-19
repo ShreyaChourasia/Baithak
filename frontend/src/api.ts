@@ -15,6 +15,7 @@ export type Plan = {
   conflicts: { key: string; text: string; relax: { action: string; label: string }[] }[]
   rule_status: Record<string, boolean>
   story?: string[]
+  rule_proof?: Record<string, string>
   solve_ms: number; diff: { added: string[]; removed: string[]; moved: [string, string, string][]; rules_broken: number } | null
 }
 export type Weights = { warmth: number; quiet: number; groups: number; side_mix: number; vip_stage: number; keep_apart: number }

@@ -116,6 +116,14 @@ def story(event, table_of: dict) -> list[str]:
     return out
 
 
+def rule_proofs(event, table_of: dict) -> dict[str, str]:
+    venue = venue_from_dict(event["venue"])
+    by_id = {g.id: g for g in guests_of(event)}
+    keys = Rule.__dataclass_fields__.keys()
+    return {r["id"]: solver.rule_proof(Rule(**{k: v for k, v in r.items() if k in keys}), table_of, venue, by_id)
+            for r in event["rules"]}
+
+
 def save(event, result, diff, kind, **_):
     plan = dict(
         version=len(event["plans"]) + 1, created_at=time.time(), kind=kind, status=result.status,
@@ -125,6 +133,7 @@ def save(event, result, diff, kind, **_):
         rules_satisfied=list(result.rules_satisfied), rule_status=result.rule_status,
         conflicts=result.conflicts, solve_ms=result.solve_ms, diff=diff,
         story=story(event, result.table_of) if result.status == "ok" else [],
+        rule_proof=rule_proofs(event, result.table_of) if result.status == "ok" else {},
     )
     event["plans"].append(plan)
     return plan

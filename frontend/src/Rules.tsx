@@ -13,9 +13,9 @@ const TYPES: Record<string, string> = {
   table_reserved_for: 'Keep a table for…',
 }
 
-type Props = { ev: WeddingEvent; plan: Plan | null; onRules: (rules: SavedRule[]) => void }
+type Props = { ev: WeddingEvent; plan: Plan | null; onRules: (rules: SavedRule[]) => void; focused?: string | null; onFocus?: (id: string | null) => void }
 
-export default function Rules({ ev, plan, onRules }: Props) {
+export default function Rules({ ev, plan, onRules, focused, onFocus }: Props) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [card, setCard] = useState<Parsed | null>(null)
@@ -59,7 +59,7 @@ export default function Rules({ ev, plan, onRules }: Props) {
         <label htmlFor="rule-text" className="sr-only">Type a rule in Hindi, English or Hinglish</label>
         <input id="rule-text" value={text} onChange={e => setText(e.target.value)} autoComplete="off"
                placeholder="Type a rule: Dadi heater ke paas" disabled={busy} />
-        <button className="btn" disabled={busy || !text.trim()}>{busy ? 'Reading…' : 'Read'}</button>
+        <button className="btn" disabled={busy || !text.trim()}>{busy ? 'Reading…' : 'Add rule'}</button>
       </form>
       {error && <p className="small rule-error" role="alert">{error}</p>}
       {card?.draft && !builder && (
@@ -84,13 +84,21 @@ export default function Rules({ ev, plan, onRules }: Props) {
           <AnimatePresence initial={false}>
           {ev.rules.map(r => {
             const kept = plan?.rule_status?.[r.id]
+            const proof = plan?.rule_proof?.[r.id]
             return (
-              <motion.li key={r.id} layout initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+              <motion.li key={r.id} layout className={focused === r.id ? 'is-focused' : undefined} initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                          exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }} transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
                 <p>{r.text}</p>
+                {kept !== undefined && (
+                  <button className={`rule-proof ${kept ? 'kept' : 'broken'}`} aria-pressed={focused === r.id}
+                          onClick={() => onFocus?.(focused === r.id ? null : r.id)}>
+                    <span aria-hidden="true">{kept ? '✓' : '✗'}</span>
+                    <span><strong>{kept ? 'Followed' : 'Not followed'}</strong>{proof ? ` · ${proof}` : ''}</span>
+                    <span className="rule-proof-map">{focused === r.id ? 'Showing on the map' : 'Show on the map'}</span>
+                  </button>
+                )}
                 <div className="rule-meta small">
                   <span className={r.hard ? 'chip chip-hard' : 'chip'}>{r.hard ? 'Must happen' : 'If possible'}</span>
-                  {kept !== undefined && <span className={kept ? 'kept' : 'broken'}>{kept ? 'Kept' : 'Not kept'}</span>}
                   <span className="rule-actions">
                   <button className="btn btn-quiet btn-xs" onClick={async () => onRules(await api.patchRule(ev.id, r.id, { hard: !r.hard }))}>
                     {r.hard ? 'Make it a preference' : 'Make it a must'}

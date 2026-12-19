@@ -597,3 +597,24 @@ button.diff-num:hover { color: var(--accent); }
   .lens-bar { display: grid; grid-template-columns: minmax(0, 1fr); }
   .legend, .map-wrap .legend { min-width: 0; }
 }
+
+/* rule status with proof; click to see it on the map */
+.rule-proof { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; width: 100%; margin: 8px 0 4px; padding: 8px 10px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface-2); font: 400 var(--t-s)/1.45 var(--ui); color: var(--ink); text-align: left; cursor: pointer; }
+.rule-proof > span:first-child { font-weight: 700; font-size: var(--t-m); line-height: 1.1; }
+.rule-proof.kept > span:first-child { color: var(--ok); } .rule-proof.broken > span:first-child { color: var(--off); }
+.rule-proof.broken { background: var(--danger-bg); border-color: var(--danger-line); }
+.rule-proof-map { grid-column: 2; color: var(--accent); font-weight: 600; }
+.rule-proof:hover, .rule-proof[aria-pressed="true"] { border-color: var(--accent); }
+.rule-list li.is-focused { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* scores against their targets: status colour, target tick, plain words */
+.meters .score { display: grid; grid-template-columns: 1fr 130px; align-items: center; column-gap: 12px; }
+.meter { position: relative; overflow: visible; }
+.meter i { border-radius: 999px; }
+.meter .tick { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.s-ok .meter i { background: var(--ok); } .s-near .meter i { background: var(--near); } .s-off .meter i { background: var(--off); }
+.score-note { grid-column: 1 / -1; margin: 0; font-size: var(--t-s); color: var(--ink-3); }
+.s-ok .score-note span { color: var(--ok); } .s-near .score-note span { color: var(--near); } .s-off .score-note span { color: var(--off); }
+.score-note span { font-weight: 600; }
+.meters { gap: 12px; } .meters .score { row-gap: 2px; }

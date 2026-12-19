@@ -4,10 +4,12 @@ import { api, type Derived, type Guest, type Plan, type Run, type Venue, type We
 import { DiffStrip, RsvpDialog } from './Rsvp'
 import Rules from './Rules'
 import { BrideGroom } from './components/BrideGroom'
-import VenueMap, { FeatureIcon, NEED_FILL, SymbolMark, type Lens } from './VenueMap'
+import VenueMap, { FeatureIcon, SymbolMark, type Lens } from './VenueMap'
+import { NEED_FILL } from './lib/needs'
 import Toran from './components/Toran'
 import Why from './Why'
 import { familyLine } from './lib/names'
+import { judge, targetFor, type ScoreKey } from './lib/scores'
 import './planner.css'
 
 export default function Planner({ eventId, onExit }: { eventId: string; onExit: () => void }) {
@@ -166,7 +168,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
                   </div>
                   <div role="tabpanel" id={`tp-${tab}`} aria-labelledby={`tab-${tab}`} className="tabpanel">
                     {tab === 'rules'
-                      ? <Rules ev={ev} plan={plan} onRules={rules => {
+                      ? <Rules ev={ev} plan={plan} focused={focusRule} onFocus={id => { setFocusRule(id); if (id) setLens('rules') }} onRules={rules => {
                           setEv({ ...ev, rules })
                           if (plan) setStale('Rules changed. Plan again to apply them.')
                         }} />
@@ -281,11 +283,11 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
   const seated = Object.keys(plan.seats).length
   const free = ev.venue.tables.filter(t => !(plan.tables[t.id]?.length)).length
   const s = plan.scores
-  const rows: [string, string][] = [
-    ['Elders and babies in the warmer half', `${s.fairness}%`],
-    ['Elders away from the speakers', `${s.quiet}%`],
-    ['Friends sitting with a friend', `${s.groups}%`],
-    ['Tables mixing both sides', `${s.side_mix}%`],
+  const rows: [ScoreKey, string][] = [
+    ['fairness', 'Elders and babies in the warmer half'],
+    ['quiet', 'Elders away from the speakers'],
+    ['groups', 'Friends sitting with a friend'],
+    ['side_mix', 'Tables mixing both sides'],
   ]
   const [kept, total] = plan.rules_satisfied
   return (
@@ -297,15 +299,20 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
       </div>
       <p className="small muted">Plan {plan.version}{free ? ` · ${free} tables free` : ''} · found in {(plan.solve_ms / 1000).toFixed(1)} s</p>
       <dl className="meters">
-        {rows.map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd><span className="meter" aria-hidden="true">
-              <motion.i style={{ width: v, originX: 0 }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }}
-                        transition={{ type: 'spring', stiffness: 120, damping: 18, delay: 0.25 }} />
-            </span>{v}</dd>
-          </div>
-        ))}
+        {rows.map(([key, label]) => {
+          const v = s[key], t = targetFor(key, ev.weights), j = judge(key, v, t)
+          return (
+            <div key={key} className={`score s-${j.status}`}>
+              <dt>{label}</dt>
+              <dd><span className="meter" aria-hidden="true">
+                <motion.i style={{ width: `${v}%`, originX: 0 }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }}
+                          transition={{ type: 'spring', stiffness: 120, damping: 18, delay: 0.25 }} />
+                <b className="tick" style={{ left: `${Math.min(100, t)}%` }} />
+              </span>{v}%</dd>
+              <p className="score-note">Target ~{Math.round(t)}% · <span>{j.words}</span></p>
+            </div>
+          )
+        })}
       </dl>
       {(plan.story?.length ?? 0) > 0 && (
         <div className="story">

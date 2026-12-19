@@ -146,3 +146,18 @@ def test_warmth_scores_follow_heaters_and_doors():
     adj = adjacency(v)
     assert all(a in adj[b] for a in adj for b in adj[a])
     assert Counter(len(n) for n in adj.values())  # non-empty
+
+
+def test_rule_proof_states_where_people_really_sit(seed):
+    from solver import Rule, rule_proof
+    guests, venue, _ = seed
+    by_id = {g.id: g for g in guests}
+    a, b = guests[0], guests[1]
+    t1, t8 = "T1", "T8"
+    apart = Rule("R1", "keep_apart", guests=[a.id, b.id])
+    proof = rule_proof(apart, {a.id: t1, b.id: t8}, venue, by_id)
+    assert "(T1)" in proof and "(T8)" in proof and "tables apart" in proof
+    assert "same table" in rule_proof(apart, {a.id: t1, b.id: t1}, venue, by_id)
+    together = Rule("R2", "keep_together", guests=[a.id, b.id])
+    assert rule_proof(together, {a.id: t1, b.id: "T2"}, venue, by_id) == "2 guests at Tables 1, 2"
+    assert rule_proof(together, {}, venue, by_id) == "Nobody from this rule is seated yet."

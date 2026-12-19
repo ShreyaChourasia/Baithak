@@ -155,9 +155,9 @@ def guest_reasons(seated: list[Guest], table_of: dict[str, str], venue: Venue, r
         if family:
             rs.append(dict(code="WITH_FAMILY", household=g.household, count=len(family)))
         for grp in g.groups:
-            n = sum(1 for o in at_table[t] if o is not g and grp in o.groups)
-            if n:
-                rs.append(dict(code="WITH_GROUP", group=grp, count=n))
+            mates = [o for o in at_table[t] if o is not g and grp in o.groups]
+            if mates:
+                rs.append(dict(code="WITH_GROUP", group=grp, count=len(mates), friend=mates[0].name.split()[0]))
         if (g.elder or g.hearing) and t in zones["away_from_speakers"]:
             rs.append(dict(code="QUIET", noise=s.noise))
         if (g.vip or g.hearing) and t in zones["near_stage"]:
@@ -178,19 +178,23 @@ def reason_text(r: dict) -> str:
     if c == "LOCKED":
         return "Seat locked by you"
     if c == "WARM_PRIORITY":
-        who = {"infant": "a baby", "unwell": "unwell", "age": f"{r['age']} years old", "child": "a small child"}[r["why"]]
-        return f"Warm table ({r['warmth']:.0f}/10) because they are {who}"
+        who = {"infant": "Baby", "unwell": "Unwell", "age": f"{r['age']} yrs", "child": "Small child"}[r["why"]]
+        return f"{who}, so a warm table ({r['warmth']:.0f}/10)"
     if c == "ON_RAMP":
         return "On the ramp path, with room for the wheelchair"
     if c == "APART_FROM":
         away = r["tables_away"]
-        return f"{away} table{'s' if away != 1 else ''} away from {r['other_name']} ({r['other_relation']}), per your rule"
+        return (f"Rule: kept apart from {r['other_name'].split()[0]} ({r['other_relation']}), "
+                f"{away} table{'s' if away != 1 else ''} away")
     if c == "RULE":
-        return f"Your rule: {r['text'].rstrip('.')}"
+        return f"Rule: {r['text'].rstrip('.')}"
     if c == "WITH_FAMILY":
-        return f"With their family ({r['count']} others)"
+        surname = r["household"].split(" family")[0].split()[-1]
+        return f"With family ({surname}, {r['count'] + 1} at this table)"
     if c == "WITH_GROUP":
-        return f"With {r['count']} friends from {r['group'].replace('-', ' ')}"
+        kind = r["group"].split("-")[-1].capitalize()
+        more = f" and {r['count'] - 1} more" if r["count"] > 1 else ""
+        return f"{kind} friend of {r['friend']}{more}" if r.get("friend") else f"With {r['count']} {kind.lower()} friends"
     if c == "QUIET":
         return "Away from the speakers"
     if c == "STAGE_VIEW":
@@ -209,3 +213,32 @@ def diff(previous: dict[str, str], current: dict[str, str]) -> dict:
         removed=sorted(g for g in previous if g not in current),
         moved=sorted((g, previous[g], current[g]) for g in current if g in previous and previous[g] != current[g]),
     )
+
+
+def rule_proof(r: Rule, table_of: dict[str, str], venue: Venue, by_id: dict[str, Guest]) -> str:
+    """Where the rule's people actually sit: the evidence behind 'kept' or 'not kept'. Facts only."""
+    labels = {t.id: t.label or t.id for t in venue.tables}
+    seated = [g for g in r.guests if g in table_of and g in by_id]
+    if not seated:
+        return "Nobody from this rule is seated yet."
+    def who(gid: str) -> str:
+        g = by_id[gid]
+        return f"{g.name.split()[0]} {g.relation}".strip() if g.relation and len(g.relation) <= 8 else g.name
+    at = lambda gid: f"T{labels[table_of[gid]]}"
+    if r.type == "keep_apart" and len(seated) == 2:
+        a, b = seated
+        n = hops(adjacency(venue), table_of[a]).get(table_of[b], 99)
+        gap = "at the same table" if n == 0 else f"{n} table{'s' if n != 1 else ''} apart"
+        return f"{who(a)} ({at(a)}) and {who(b)} ({at(b)}) are {gap}"
+    if r.type == "keep_together":
+        ts = sorted({labels[table_of[g]] for g in seated}, key=lambda x: (len(x), x))
+        return f"{len(seated)} guests at {'Table' if len(ts) == 1 else 'Tables'} {', '.join(ts)}"
+    if r.type == "near_heater":
+        sc = table_scores(venue)
+        return "; ".join(f"{who(g)} at {at(g)}, warmth {sc[table_of[g]].warmth:.0f}/10" for g in seated[:3])
+    if r.type == "table_reserved_for":
+        ids = [g for g, t in table_of.items() if t in r.tables and g in by_id]
+        sides = sorted({by_id[g].side or "no side" for g in ids})
+        return f"{', '.join('T' + labels[t] for t in r.tables)}: {len(ids)} guests, {' and '.join(sides) or 'nobody'}'s side"
+    shown = "; ".join(f"{who(g)} at {at(g)}" for g in seated[:3])
+    return shown + (f" and {len(seated) - 3} more" if len(seated) > 3 else "")
