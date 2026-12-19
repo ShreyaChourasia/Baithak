@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type Derived, type ImportResult, type Venue } from './api'
 import VenueMap from './VenueMap'
+import Toran from './components/Toran'
 import './start.css'
 
 export default function Start({ onOpen }: { onOpen: (id: string) => void }) {
@@ -31,7 +32,7 @@ export default function Start({ onOpen }: { onOpen: (id: string) => void }) {
       <div className="start-map" aria-hidden="true">
         {backdrop && <VenueMap venue={backdrop.venue} derived={backdrop.derived} dim />}
       </div>
-      <div className="toran start-toran" aria-hidden="true" />
+      <Toran className="start-toran" />
       <p className="brand start-brand">Baithak <span className="brand-hi" lang="hi">बैठक</span></p>
       <section className="start-copy">
         <h1>Seat everyone <em>warm.</em></h1>

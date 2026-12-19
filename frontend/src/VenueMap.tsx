@@ -149,6 +149,16 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
     onVenueChange?.(next)
   }
 
+  // Warmth spreads out from each heater when the map first appears
+  const reveal = useRef<SVGMaskElement>(null)
+  useLayoutEffect(() => {
+    if (!reveal.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // radius, not scale: GSAP can't measure elements inside a <mask>; four circles, so this is cheap
+    const tw = gsap.from(reveal.current.querySelectorAll('circle'), { attr: { r: 1 }, duration: 1.8, ease: 'power2.out', stagger: 0.15 })
+    return () => { tw.progress(1).kill() }
+  }, [])
+  const heaters = v.features.filter(f => f.kind === 'heater')
+
   const tablesById = useMemo(() => Object.fromEntries(v.tables.map(t => [t.id, t])), [v.tables])
   const showDots = plan?.status === 'ok' && guests && !editing
   const span = (g: Guest) => g.party_size + (g.tags.includes('wheelchair') ? 1 : 0)
@@ -226,6 +236,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
 
   return (
     <div ref={wrap} className={`map${editing ? ' map-editing' : ''}${dim ? ' map-dim' : ''}`}>
+      <Snow />
       {editing && (
         <div className="map-tools" role="toolbar" aria-label="Venue editor">
           <button className="btn" onClick={() => add('table')}>Add table</button>
@@ -240,10 +251,29 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
            onPointerMove={move} onPointerUp={end} onPointerCancel={end}
            onClick={() => { onSelectTable?.(null); setSel(null) }}
            role="img" aria-label={`${v.name || 'Venue'} map with ${v.tables.length} tables`}>
+        <defs>
+          <radialGradient id="bk-glow">
+            <stop offset="0" stopColor="#ffb648" stopOpacity="0.95" />
+            <stop offset="0.45" stopColor="#f7a43a" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#f2a33a" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="bk-reveal">
+            <stop offset="0.7" stopColor="#fff" />
+            <stop offset="1" stopColor="#000" />
+          </radialGradient>
+          {heaters.length > 0 && (
+            <mask id="bk-heat-reveal" ref={reveal} maskUnits="userSpaceOnUse" x={-3} y={-3} width={W + 6} height={H + 6}>
+              {heaters.map((f, i) => <circle key={i} cx={f.x} cy={f.y} r={Math.max(W, H)} fill="url(#bk-reveal)" />)}
+            </mask>
+          )}
+        </defs>
         <rect x="0" y="0" width={W} height={H} rx="0.6" className="tent" />
-        <image href={heat.warm} x="0" y="0" width={W} height={H} preserveAspectRatio="none" className="heat" />
+        <rect x="0.45" y="0.45" width={W - 0.9} height={H - 0.9} rx="0.4" className="tent-seam" />
+        <image href={heat.warm} x="0" y="0" width={W} height={H} preserveAspectRatio="none" className="heat"
+               mask={heaters.length ? 'url(#bk-heat-reveal)' : undefined} />
         <image href={heat.cold} x="0" y="0" width={W} height={H} preserveAspectRatio="none" />
 
+        <TentDressing W={W} H={H} entrances={v.features.filter(f => f.kind === 'entrance')} />
         {v.features.map((f, i) => (
           <FeatureMark key={i} f={f} selected={sel?.kind === 'feature' && sel.i === i}
                        onDown={(e, p) => f.kind === 'ramp' && p !== undefined
@@ -288,6 +318,20 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
         </g>
       </svg>
       {!editing && <Couple venue={v} box={box} celebrate={plan?.status === 'ok' ? plan.version : undefined} />}
+    </div>
+  )
+}
+
+/** Light snow outside the tent: it falls behind the SVG, so the tent floor hides it inside. */
+function Snow() {
+  const flakes = useMemo(() => Array.from({ length: 56 }, (_, i) => ({
+    left: `${(i * 37) % 100}%`, size: 3 + (i % 3), d: 9 + (i * 7) % 8, delay: -((i * 13) % 17), dx: ((i % 5) - 2) * 14,
+  })), [])
+  return (
+    <div className="snow" aria-hidden="true">
+      {flakes.map((f, i) => (
+        <span key={i} style={{ left: f.left, width: f.size, height: f.size, animationDuration: `${f.d}s`, animationDelay: `${f.delay}s`, '--dx': `${f.dx}px` } as React.CSSProperties} />
+      ))}
     </div>
   )
 }
@@ -342,9 +386,14 @@ function FeatureMark({ f, selected, editing, onDown }: {
   if (f.kind === 'heater') {
     return (
       <g className={cls} onPointerDown={e => onDown(e)}>
-        <circle cx={f.x} cy={f.y} r="0.55" className="heater-pulse" />
-        <circle cx={f.x} cy={f.y} r="0.55" className="heater" />
-        <path d={`M${f.x - 0.2} ${f.y + 0.25} q0.2 -0.25 0 -0.5 M${f.x + 0.2} ${f.y + 0.25} q0.2 -0.25 0 -0.5`} className="heater-wave" />
+        <circle cx={f.x} cy={f.y} r="2.6" fill="url(#bk-glow)" className="heater-glow" />
+        {/* a patio heater seen from the front: reflector hood, glowing column, pole, base */}
+        <g className="heater-icon" transform={`translate(${f.x} ${f.y})`}>
+          <path d="M-0.75 -0.95 L0.75 -0.95 L0.42 -0.7 L-0.42 -0.7 Z" className="heater-hood" />
+          <rect x="-0.2" y="-0.7" width="0.4" height="0.75" rx="0.12" className="heater-flame" />
+          <rect x="-0.06" y="0.05" width="0.12" height="0.6" className="heater-pole" />
+          <ellipse cx="0" cy="0.72" rx="0.42" ry="0.14" className="heater-pole" />
+        </g>
         {editing && <circle cx={f.x} cy={f.y} r="1.1" className="hit" />}
       </g>
     )
@@ -371,6 +420,35 @@ function FeatureMark({ f, selected, editing, onDown }: {
     <g className={cls} onPointerDown={e => onDown(e)}>
       <circle cx={f.x} cy={f.y} r="0.5" className="f-area" />
       <text x={f.x} y={f.y + 1.3} className="f-label">{f.label}</text>
+    </g>
+  )
+}
+
+/** Fabric valance and fairy lights along the top, wind drifting in at each entrance. */
+function TentDressing({ W, H, entrances }: { W: number; H: number; entrances: Feature[] }) {
+  const sc = 1.2
+  const valance = `M0 0 ` + Array.from({ length: Math.round(W / sc) }, () => `a${sc / 2} ${sc / 2.2} 0 0 0 ${sc} 0`).join(' ') + ' Z'
+  const sags = 8, sw = W / sags
+  const string = `M0.4 0.9 ` + Array.from({ length: sags }, (_, i) => `Q${sw * i + sw / 2} 2.1 ${sw * (i + 1)} 0.9`).join(' ')
+  const bulbs = Array.from({ length: sags * 5 }, (_, k) => {
+    const i = Math.floor(k / 5), t = (k % 5 + 0.5) / 5
+    return [sw * i + sw * t, 0.9 + 1.2 * 2 * t * (1 - t) * 2 * 0.5]
+  })
+  return (
+    <g className="tent-dressing" aria-hidden="true">
+      <path d={valance} className="valance" />
+      <path d={string} className="lights-string" />
+      {bulbs.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.2" className="bulb" style={{ '--i': (i * 7) % 11 } as React.CSSProperties} />)}
+      {entrances.map((f, i) => {
+        const a = f.y >= H - 1 ? -90 : f.x >= W - 1 ? 180 : f.x <= 1 ? 0 : 90   // which way is "into the tent"
+        return (
+          <g key={i} transform={`translate(${f.x} ${f.y}) rotate(${a})`} className="wind">
+            {[-1.3, 0, 1.3].map((o, k) => (
+              <path key={k} d={`M0.6 ${o} q0.8 -0.35 1.6 0 t1.6 0`} style={{ '--k': k } as React.CSSProperties} />
+            ))}
+          </g>
+        )
+      })}
     </g>
   )
 }

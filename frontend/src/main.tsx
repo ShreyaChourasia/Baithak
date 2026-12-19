@@ -8,3 +8,8 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// Ambient loops (lights, snow, garland) pause while the tab is hidden
+const syncHidden = () => document.documentElement.classList.toggle('tab-hidden', document.hidden)
+document.addEventListener('visibilitychange', syncHidden)
+syncHidden()

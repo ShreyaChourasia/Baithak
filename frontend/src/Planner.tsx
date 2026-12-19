@@ -5,6 +5,7 @@ import { DiffStrip, RsvpDialog } from './Rsvp'
 import Rules from './Rules'
 import { BrideGroom } from './components/BrideGroom'
 import VenueMap from './VenueMap'
+import Toran from './components/Toran'
 import Why from './Why'
 import './planner.css'
 
@@ -108,7 +109,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           </button>
         </div>
       </header>
-      <div className="toran" aria-hidden="true" />
+      <Toran />
 
       <main className="workspace">
         <section className="map-wrap" aria-label="Venue map">

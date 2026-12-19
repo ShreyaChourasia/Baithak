@@ -364,8 +364,6 @@ button.diff-num:hover { color: var(--marigold-ink); }
 .table:hover .table-top { fill: var(--marigold-soft); }
 
 /* Heaters breathe: a soft ring pulses out, and the warm glow swells gently */
-.heater-pulse { fill: none; stroke: var(--marigold); stroke-width: 0.12; transform-box: fill-box; transform-origin: center; animation: heat-ring 2.8s ease-out infinite; pointer-events: none; }
-@keyframes heat-ring { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(4.2); } }
 .heat { animation: glow 5s ease-in-out infinite alternate; }
 @keyframes glow { from { opacity: 0.82; } to { opacity: 1; } }
 
@@ -402,7 +400,8 @@ button.diff-num:hover { color: var(--marigold-ink); }
   .panel-scroll { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .heater-pulse, .heat, .toran, .plan-btn::after { animation: none !important; }
+  .heater-glow, .heat, .bulb, .wind path, .plan-btn::after { animation: none !important; }
+  .snow { display: none; }
   .map .table:hover { transform: none; }
 }
 
@@ -418,3 +417,21 @@ button.diff-num:hover { color: var(--marigold-ink); }
   .couple-phone { display: inline-block; margin-right: -4px; }
   .topbar-title { align-items: center; }
 }
+
+/* ---------- Winter tent ---------- */
+.tent-seam { fill: none; stroke: var(--line-2); stroke-width: 0.06; stroke-dasharray: 0.35 0.25; pointer-events: none; }
+.valance { fill: #f3e6cf; stroke: #e2cfae; stroke-width: 0.06; }
+.lights-string { fill: none; stroke: #8a6a45; stroke-opacity: 0.5; stroke-width: 0.05; }
+.bulb { fill: #ffd27a; filter: drop-shadow(0 0 0.25px #ffb648); animation: twinkle 3.4s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.37s); }
+@keyframes twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+.wind path { fill: none; stroke: var(--cold); stroke-width: 0.11; stroke-linecap: round; opacity: 0; animation: wind 4.2s ease-out infinite; animation-delay: calc(var(--k) * 1.2s); }
+@keyframes wind { 0% { opacity: 0; transform: translateX(-1px); } 25% { opacity: 0.55; } 100% { opacity: 0; transform: translateX(4px); } }
+.heater-glow { transform-box: fill-box; transform-origin: center; animation: breathe-glow 3.6s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes breathe-glow { from { opacity: 0.55; transform: scale(0.88); } to { opacity: 0.95; transform: scale(1.08); } }
+.heater-hood { fill: #6b5747; }
+.heater-flame { fill: #ff9d2e; stroke: #ffd27a; stroke-width: 0.06; }
+.heater-pole { fill: #6b5747; }
+.snow { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.snow span { position: absolute; top: -12px; border-radius: 50%; background: rgb(79 115 145 / 0.45); animation: snowfall linear infinite; }
+@keyframes snowfall { to { transform: translate3d(var(--dx), 1100px, 0); } }
+.map svg { position: relative; }

@@ -80,18 +80,24 @@ button, input, select { font: inherit; color: inherit; }
 .faint { color: var(--ink-3); }
 .small { font-size: 0.867rem; }
 
-/* Toran: a strip of marigold and rani blossoms, the one festive ornament, used at the top edge only */
-.toran { height: 12px; animation: toran-drift 40s linear infinite; background:
-  radial-gradient(circle at 7px 3px, var(--marigold) 3.2px, transparent 3.6px) 0 0 / 28px 10px repeat-x,
-  radial-gradient(circle at 21px 4px, var(--rani) 2.6px, transparent 3px) 0 0 / 28px 10px repeat-x,
-  linear-gradient(var(--peacock), var(--peacock)) 0 1px / 100% 1.5px no-repeat; }
+/* Toran: marigolds and mango leaves on a string, each drop swaying gently on its own beat */
+.toran { display: block; width: 100%; height: 30px; overflow: hidden; }
+.toran-string { fill: none; stroke: #8a5a2b; stroke-width: 1.2; }
+.toran-thread { stroke: #8a5a2b; stroke-width: 0.9; }
+.toran-petals { fill: #f29b1d; }
+.toran-petals-2 { fill: #f7b733; }
+.toran-eye { fill: #c86a0a; }
+.toran-leaf { fill: #4c8c3a; stroke: #2f6a26; stroke-width: 0.6; }
+.toran-drop { transform-box: fill-box; transform-origin: 50% 0; animation: toran-sway 5.5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.6s); }
+@keyframes toran-sway { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+.tab-hidden * { animation-play-state: paused !important; }
 .brand { font: 400 1.25rem/1 var(--display); color: var(--ink); display: inline-flex; align-items: baseline; gap: 8px; }
 .brand-hi { color: var(--marigold-ink); font-size: 1.05em; }
 
-@keyframes toran-drift { to { background-position: 280px 0, 280px 0, 0 1px; } }
 @keyframes rise { from { opacity: 0; translate: 0 18px; } }
 @keyframes fade { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
+  .toran-drop { animation: none !important; }
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
 }
