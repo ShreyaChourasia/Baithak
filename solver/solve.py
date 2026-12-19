@@ -58,6 +58,7 @@ class Result:
     conflicts: list[dict] = field(default_factory=list)
     message: str = ""
     solve_ms: int = 0
+    basic_plan: bool = False
 
     @property
     def table_of(self) -> dict[str, str]:
@@ -97,6 +98,10 @@ def _split(members: list[Guest], k: int) -> list[list[Guest]]:
 
 
 DET_PER_SECOND = 0.2
+# Stop the focused search within 4.5%. Allow a 5% original-score bound for
+# the quiet proposal, whose upper bound includes its nonnegative bonus.
+FOCUSED_GAP = 0.045
+PROPOSAL_GAP = 0.05
 # Let these strategies propagate bounds at the root. Spend the search budget on
 # reduced costs and the symmetry-aware LP, keeping CP-SAT's portfolio order.
 _ROOT_ONLY = ("quick_restart", "quick_restart_no_lp", "default_lp", "pseudo_costs",
@@ -286,10 +291,13 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
                 obj.append(w.side_mix * 300 * mixed)
     # Stability: every guest who keeps their previous table is worth a lot
     hinted = {}
+    moves = []
     for u in units:
         prev_tables = [previous.get(g.id) for g in u.guests if previous.get(g.id) in capacity]
         for t in sorted(set(prev_tables)):
-            obj.append(STABILITY * prev_tables.count(t) * x[u.id, t])
+            count = prev_tables.count(t)
+            obj.append(STABILITY * count * x[u.id, t])
+            moves.append(count * x[u.id, t].Not())
         if prev_tables:
             best = max(sorted(set(prev_tables)), key=prev_tables.count)
             hinted[u.id] = best
@@ -330,7 +338,7 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
             params.linearization_level = 0
         params.interleave_search = count > 1
         params.num_workers = count
-        params.relative_gap_limit = 0.002
+        params.relative_gap_limit = FOCUSED_GAP if root_only and model is run else 0.002
         params.max_deterministic_time = limit
         params.max_time_in_seconds = max(0, 45 - (time.perf_counter() - t0))
         if root_only:
@@ -348,30 +356,24 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
     feasible = (cp_model.OPTIMAL, cp_model.FEASIBLE)
 
     def first_plan():
-        # Keep the original objective first for pairwise together constraints.
-        # Otherwise search with a one-point quiet-zone bonus, scored against the original costs.
+        # Give the original objective one continuous focused search. Easy inputs
+        # stop on the gap, while harder ones keep their learned bounds and cuts.
+        best = None
         objective = sum(obj)
-        models = [run]
-        if quiet_terms:
+        if quiet_terms and not pairwise_together:
             quiet = run.Clone()
             quiet.Maximize(objective + sum(quiet_terms))
-            models.insert(1 if pairwise_together else 0, quiet)
-
-        best = None
-        for model in models:
-            trial, state = search(model, workers, budget, True)
+            candidate, state = search(quiet, workers, budget, True)
             if state == cp_model.INFEASIBLE:
-                return trial, state
-            if state not in feasible:
-                continue
-            if best is None or trial.Value(objective) > best.Value(objective):
-                best = trial
-            # Nonnegative bonuses make either upper bound valid for the original score.
-            score = best.Value(objective)
-            if trial.BestObjectiveBound() - score <= 0.1 * max(1, abs(score)):
-                return best, cp_model.FEASIBLE
+                return candidate, state
+            if state in feasible:
+                best = candidate
+                score = best.Value(objective)
+                # The nonnegative bonus bounds the original score from above.
+                if best.BestObjectiveBound() - score <= PROPOSAL_GAP * max(1, abs(score)):
+                    return best, cp_model.FEASIBLE
 
-        retry, result = search(run, workers, time_limit)
+        retry, result = search(run, workers, time_limit, True)
         if best is not None and (result not in feasible or best.Value(objective) >= retry.ObjectiveValue()):
             return best, cp_model.FEASIBLE
         return retry, result
@@ -385,21 +387,42 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
         if status not in feasible:
             solver, status = search(run, workers, budget)
 
-    if status == cp_model.UNKNOWN and time.perf_counter() - t0 < 45:
-        # Last resort: drop only the objective. All locked seats and hard rules stay active.
+    basic = status == cp_model.UNKNOWN
+    if basic:
+        # Without an objective, protect stability with a hard move limit.
+        # Never interpret an infeasible move limit as a conflict in the user's rules.
         placement = run.Clone()
         placement.ClearObjective()
-        solver, status = search(placement, 1, time_limit)
+        if previous:
+            added = sum(g.id not in previous for g in seated)
+            displaced = sum(g.id in previous and previous[g.id] not in capacity for g in seated)
+            for limit in range(displaced, min(added, cap) + 1):
+                if time.perf_counter() - t0 >= 45:
+                    break
+                limited = placement.Clone()
+                limited.Add(sum(moves) + displaced <= limit)
+                solver, state = search(limited, 1, time_limit)
+                if state in feasible:
+                    status = state
+                    break
+                if state != cp_model.INFEASIBLE:
+                    break
+        elif time.perf_counter() - t0 < 45:
+            solver, status = search(placement, 1, time_limit)
     if status == cp_model.INFEASIBLE:
         return done(_explain_conflict(m, lits, assumptions))
-    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+    if status not in feasible:
+        if basic and previous:
+            return done(Result("timeout", message="No stable plan found in time. Your previous plan is unchanged."))
         return done(Result("timeout", message="No plan found in time. Try fewer hard rules or more tables."))
 
     at = {u.id: next(t for t in T if solver.Value(run.GetBoolVarFromProtoIndex(x[u.id, t].Index()))) for u in units}
     table_units = defaultdict(list)
     for u in units:
         table_units[at[u.id]].append(u)
-    res = Result("ok")
+    res = Result("ok", basic_plan=basic)
+    if basic:
+        res.message = "Basic plan. All hard rules are met. Seating preferences were not optimized."
     soft_apart = [r for r in rules if r.type == "keep_apart"]
     for t in T:
         order = _seat_order(table_units[t], soft_apart)
