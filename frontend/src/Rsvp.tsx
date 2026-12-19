@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Guest, Plan } from './api'
 
@@ -90,7 +91,8 @@ export function DiffStrip({ plan, label, onHighlight, onDone }: {
   const moved = d.moved.map(m => m[0])
   const broken = d.rules_broken
   return (
-    <div className="diff" role="status">
+    <motion.div className="diff" role="status" initial={{ opacity: 0, y: -14, scale: 0.92, x: '-50%' }} animate={{ opacity: 1, y: 0, scale: 1, x: '-50%' }}
+                transition={{ type: 'spring', stiffness: 420, damping: 22, delay: 1.15 }}>
       {label && <span className="diff-label">{label}</span>}
       <button className="diff-num" onClick={() => onHighlight(d.added)}><strong>{d.added.length}</strong> added</button>
       {d.removed.length > 0 && <span className="diff-num"><strong>{d.removed.length}</strong> removed</span>}
@@ -99,6 +101,6 @@ export function DiffStrip({ plan, label, onHighlight, onDone }: {
       <span aria-hidden="true">·</span>
       <span className={`diff-num${broken ? ' diff-bad' : ''}`}><strong>{broken}</strong> rules broken</span>
       <button className="btn btn-quiet btn-xs" onClick={onDone}>Done</button>
-    </div>
+    </motion.div>
   )
 }

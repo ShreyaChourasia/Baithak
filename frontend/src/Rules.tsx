@@ -1,3 +1,4 @@
+import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { api, type Draft, type Guest, type Parsed, type Plan, type SavedRule, type WeddingEvent } from './api'
 
@@ -21,6 +22,7 @@ export default function Rules({ ev, plan, onRules }: Props) {
   const [aiOffline, setAiOffline] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [builder, setBuilder] = useState<Draft | null>(null)
+  const [editingRule, setEditingRule] = useState<SavedRule | null>(null)
 
   const read = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -35,9 +37,15 @@ export default function Rules({ ev, plan, onRules }: Props) {
     setBusy(false)
   }
   const save = async (draft: Draft) => {
-    const rules = await api.addRule(ev.id, draft)
+    let rules = await api.addRule(ev.id, draft)
+    if (editingRule) rules = await api.deleteRule(ev.id, editingRule.id)   // an edit replaces the old rule
     onRules(rules)
-    setCard(null); setBuilder(null); setText('')
+    setCard(null); setBuilder(null); setEditingRule(null); setText('')
+  }
+  const edit = (r: SavedRule) => {
+    setEditingRule(r); setCard(null)
+    setBuilder({ type: r.type, hard: r.hard, strict: r.strict, side: r.side, tables: r.tables, source_text: r.source_text,
+                 slots: r.guests.length ? [{ mention: 'chosen guests', kind: 'guest', candidates: [], selected: r.guests }] : [] })
   }
 
   return (
@@ -58,27 +66,44 @@ export default function Rules({ ev, plan, onRules }: Props) {
         <ConfirmCard key={card.draft.source_text} ev={ev} parsed={card} onConfirm={save} onDiscard={() => setCard(null)}
                      onEdit={d => setBuilder(d)} />
       )}
-      {builder && <Builder ev={ev} start={builder} onSave={save} onCancel={() => setBuilder(null)} />}
+      {builder && <Builder ev={ev} start={builder} onSave={save} onCancel={() => { setBuilder(null); setEditingRule(null) }} />}
+
+      {ev.rules.length === 0 && !card && !builder && (
+        <div className="examples">
+          <p className="small muted">Try one of these, or type your own:</p>
+          <div className="example-chips">
+            {EXAMPLES.map(x => (
+              <button key={x} type="button" className="example-chip" onClick={() => { setText(x); document.getElementById('rule-text')?.focus() }}>{x}</button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {ev.rules.length > 0 && (
         <ul className="rule-list">
+          <AnimatePresence initial={false}>
           {ev.rules.map(r => {
             const kept = plan?.rule_status?.[r.id]
             return (
-              <li key={r.id}>
+              <motion.li key={r.id} layout initial={{ opacity: 0, y: 14, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                         exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }} transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}>
                 <p>{r.text}</p>
                 <div className="rule-meta small">
                   <span className={r.hard ? 'chip chip-hard' : 'chip'}>{r.hard ? 'Must happen' : 'If possible'}</span>
                   {kept !== undefined && <span className={kept ? 'kept' : 'broken'}>{kept ? 'Kept' : 'Not kept'}</span>}
+                  <span className="rule-actions">
                   <button className="btn btn-quiet btn-xs" onClick={async () => onRules(await api.patchRule(ev.id, r.id, { hard: !r.hard }))}>
                     {r.hard ? 'Make it a preference' : 'Make it a must'}
                   </button>
+                  <button className="btn btn-quiet btn-xs" onClick={() => edit(r)} aria-label={`Edit rule: ${r.text}`}>Edit</button>
                   <button className="btn btn-quiet btn-xs" onClick={async () => onRules(await api.deleteRule(ev.id, r.id))}
                           aria-label={`Remove rule: ${r.text}`}>Remove</button>
+                  </span>
                 </div>
-              </li>
+              </motion.li>
             )
           })}
+          </AnimatePresence>
         </ul>
       )}
       {!builder && !card && (
@@ -87,6 +112,9 @@ export default function Rules({ ev, plan, onRules }: Props) {
     </section>
   )
 }
+
+// Examples the basic parser reads reliably on the demo wedding
+const EXAMPLES = ['Dadi heater ke paas', 'Rakesh chacha aur Vinod mama alag', 'College friends ek saath']
 
 const emptyDraft = (): Draft => ({ type: 'keep_apart', hard: true, strict: true, side: null, tables: [], slots: [], source_text: '' })
 

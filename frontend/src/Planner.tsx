@@ -1,5 +1,5 @@
-import { gsap } from 'gsap'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { animate, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { api, type Derived, type Guest, type Plan, type Run, type Venue, type WeddingEvent, type Weights } from './api'
 import { DiffStrip, RsvpDialog } from './Rsvp'
 import Rules from './Rules'
@@ -133,12 +133,12 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
                   {plan ? <PlanSummary plan={plan} ev={ev} /> : <FirstRun ev={ev} />}
                   <SeatCheck ev={ev} />
                   <div className="tabs" role="tablist" aria-label="Plan settings">
-                    <button role="tab" id="tab-rules" aria-controls="tp-rules" aria-selected={tab === 'rules'} onClick={() => setTab('rules')}>
-                      Family rules{ev.rules.length > 0 && <span className="tab-count">{ev.rules.length}</span>}
-                    </button>
-                    <button role="tab" id="tab-goals" aria-controls="tp-goals" aria-selected={tab === 'goals'} onClick={() => setTab('goals')}>
-                      What matters most
-                    </button>
+                    {([['rules', 'Family rules'], ['goals', 'What matters most']] as const).map(([id, label]) => (
+                      <button key={id} role="tab" id={`tab-${id}`} aria-controls={`tp-${id}`} aria-selected={tab === id} onClick={() => setTab(id)}>
+                        {tab === id && <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 520, damping: 38 }} />}
+                        <span className="tab-label">{label}{id === 'rules' && ev.rules.length > 0 && <span className="tab-count">{ev.rules.length}</span>}</span>
+                      </button>
+                    ))}
                   </div>
                   <div role="tabpanel" id={`tp-${tab}`} aria-labelledby={`tab-${tab}`} className="tabpanel">
                     {tab === 'rules'
@@ -153,6 +153,9 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           <footer className="panel-foot">
             {planning || run?.status === 'error'
               ? <Progress ev={ev} run={run!} onRetry={() => startPlan()} onDismiss={() => setRun(null)} />
+              : null}
+            {planning ? <PlanButtonBusy ev={ev} run={run!} />
+              : run?.status === 'error' ? null
               : <>
                   {latest && latest.status !== 'ok' && <ConflictCard plan={latest} onRelax={relax} />}
                   {stale && <p className="small muted stale">{stale}</p>}
@@ -265,7 +268,8 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
   ]
   const [kept, total] = plan.rules_satisfied
   return (
-    <section key={plan.version} className="result" aria-label={`Plan ${plan.version}`}>
+    <motion.section key={plan.version} className="result" aria-label={`Plan ${plan.version}`}
+                    initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
       <div className="result-head">
         <p className="result-big"><CountUp value={seated} /> guests seated</p>
         {total > 0 && <span className={`pill ${kept === total ? 'pill-ok' : 'pill-bad'}`}>{kept}/{total} rules kept</span>}
@@ -275,11 +279,14 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
         {rows.map(([k, v]) => (
           <div key={k}>
             <dt>{k}</dt>
-            <dd><span className="meter" aria-hidden="true"><i style={{ width: v }} /></span>{v}</dd>
+            <dd><span className="meter" aria-hidden="true">
+              <motion.i style={{ width: v, originX: 0 }} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }}
+                        transition={{ type: 'spring', stiffness: 120, damping: 18, delay: 0.25 }} />
+            </span>{v}</dd>
           </div>
         ))}
       </dl>
-    </section>
+    </motion.section>
   )
 }
 
@@ -287,13 +294,14 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
 function CountUp({ value }: { value: number }) {
   const el = useRef<HTMLElement>(null)
   const from = useRef(0)
-  useLayoutEffect(() => {
-    const o = { n: from.current }
+  const reduce = useReducedMotion()
+  useEffect(() => {
+    const start = from.current
     from.current = value
-    if (!el.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const tw = gsap.to(o, { n: value, duration: 1.1, ease: 'power3.out', onUpdate: () => { el.current!.textContent = String(Math.round(o.n)) } })
-    return () => { tw.progress(1).kill() }
-  }, [value])
+    if (!el.current || reduce) return
+    const c = animate(start, value, { duration: 1.1, ease: [0.16, 1, 0.3, 1], onUpdate: n => { el.current!.textContent = String(Math.round(n)) } })
+    return () => c.stop()
+  }, [value, reduce])
   return <strong ref={el}>{value}</strong>
 }
 
@@ -341,6 +349,21 @@ function TableDetail({ id, ev, plan, guests, derived, onClose, onWhy }: {
             ))}
           </ol>}
     </section>
+  )
+}
+
+/** The Plan button while the workflow runs: the real current step, and a bar of all steps. */
+function PlanButtonBusy({ ev, run }: { ev: WeddingEvent; run: Run }) {
+  const at = Math.max(0, ev.steps.findIndex(s => s.id === run.step))
+  return (
+    <button className="btn btn-primary btn-lg plan-btn plan-busy" disabled aria-live="polite">
+      <motion.span key={run.step} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
+        {ev.steps[at]?.label ?? 'Planning'}…
+      </motion.span>
+      <span className="busy-bar" aria-hidden="true">
+        {ev.steps.map((s, i) => <span key={s.id} className={i < at ? 'done' : i === at ? 'now' : ''} />)}
+      </span>
+    </button>
   )
 }
 

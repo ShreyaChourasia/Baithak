@@ -302,56 +302,81 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
       : selectedTable ? d.tid === selectedTable : true
   const focusTables = !!selectedTable && !editing
 
-  // The 6 PM moment: after a re-plan, only moved guests glide (lead), then newcomers appear (support).
-  // Everyone else stays perfectly still. Reduced motion: instant swap, the highlight ring does the telling.
+  // Where guests walk in from: the main entrance
+  const door = (() => {
+    const e = v.features.find(f => f.kind === 'entrance' && /main/i.test(f.label ?? '')) ?? v.features.find(f => f.kind === 'entrance')
+    return e ? [e.x, e.y] : [W / 2, H]
+  })()
+  // Tables pop in from the stage outwards
+  const popRank = useMemo(() => {
+    const st = v.features.find(f => f.kind === 'stage')
+    const [sx, sy] = st ? [st.x + (st.w ?? 0) / 2, st.y + (st.h ?? 0)] : [W / 2, 0]
+    return Object.fromEntries([...v.tables].sort((a, b) => Math.hypot(a.x - sx, a.y - sy) - Math.hypot(b.x - sx, b.y - sy)).map((t, i) => [t.id, i]))
+  }, [v.tables, v.features, W])
+
+  // Motion moments, all on `transform` (dots keep their final cx/cy; a translate carries them there).
+  //  - Re-plan (the 6 PM moment): moved guests glide along a soft arc, 30 ms apart, leaving a fading trail;
+  //    new guests walk in from the main entrance; everyone else stays still and steps back. Under 1.6 s.
+  //  - First plan: guests stream in from the main entrance, family by family, front tables first. Under 2 s.
+  //  Reduced motion: instant swap; the highlight rings do the telling.
   useLayoutEffect(() => {
     if (!plan || plan.version === shown.current) return
     shown.current = plan.version
     if (!dotLayer.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    if (plan.kind !== 'replan' || !plan.diff || !prevPlan) {
-      // A fresh plan: seats fill in as a wave rolling back from the stage
-      const els = [...dotLayer.current.querySelectorAll<SVGCircleElement>('circle[data-key]')]
-      els.sort((a, b) => +a.getAttribute('cy')! - +b.getAttribute('cy')! || +a.getAttribute('cx')! - +b.getAttribute('cx')!)
-      const wave = gsap.from(els, { attr: { r: 0 }, duration: 0.5, ease: 'back.out(2)', stagger: { amount: 1.1 } })
-      return () => { wave.progress(1).kill() }
-    }
-    const moved = new Set(plan.diff.moved.map(m => m[0]))
-    const added = new Set(plan.diff.added)
     const tl = gsap.timeline()
-    let mi = 0, ai = 0
-    const lead = (i: number) => 0.18 * Math.log1p(i * 1.6)   // shrinking gaps: a wave, not a metronome
-    dotLayer.current.querySelectorAll<SVGCircleElement>('circle[data-key]').forEach(el => {
-      const [gid, k] = el.dataset.key!.split('+')
-      const old = prevPlan.seats[gid]
-      if (moved.has(gid) && old && tablesById[old[0]]) {
-        const [x0, y0] = seatXY(tablesById[old[0]], old[1] + (+k || 0))
-        const x1 = +el.getAttribute('cx')!, y1 = +el.getAttribute('cy')!
-        const bend = 0.22 * Math.hypot(x1 - x0, y1 - y0)
-        const len = Math.hypot(x1 - x0, y1 - y0) || 1
-        const cx = (x0 + x1) / 2 - ((y1 - y0) / len) * bend, cy = (y0 + y1) / 2 + ((x1 - x0) / len) * bend
-        const at = (t: number) => [(1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1]
-        el.setAttribute('cx', String(x0)); el.setAttribute('cy', String(y0))
-        const delay = lead(mi++)
-        if (!k && trailLayer.current) {
-          const trail = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-          trail.setAttribute('d', `M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`)
-          trail.setAttribute('class', 'trail')
-          trailLayer.current.appendChild(trail)
-          const L = trail.getTotalLength()
-          tl.fromTo(trail, { strokeDasharray: L, strokeDashoffset: L, opacity: 0.9 },
-            { strokeDashoffset: 0, duration: 0.85, ease: 'power3.inOut' }, delay)
-            .to(trail, { opacity: 0, duration: 0.6, ease: 'power1.out', onComplete: () => trail.remove() }, delay + 0.85)
-        }
-        const o = { t: 0 }
-        tl.to(o, { t: 1, duration: 0.85, ease: 'power3.inOut', onUpdate: () => {
-          const [x, y] = at(o.t); el.setAttribute('cx', String(x)); el.setAttribute('cy', String(y))
-        } }, delay)
-      } else if (added.has(gid)) {
-        tl.from(el, { attr: { r: 0 }, duration: 0.45, ease: 'back.out(2.2)' }, 0.75 + lead(ai++) * 0.5)
+    const els = [...dotLayer.current.querySelectorAll<SVGCircleElement>('circle[data-key]')]
+    const fly = (el: SVGCircleElement, x0: number, y0: number, delay: number, dur: number, ease: string, trail = false) => {
+      const x1 = +el.getAttribute('cx')!, y1 = +el.getAttribute('cy')!
+      const len = Math.hypot(x1 - x0, y1 - y0) || 1, bend = 0.22 * len
+      const cx = (x0 + x1) / 2 - ((y1 - y0) / len) * bend, cy = (y0 + y1) / 2 + ((x1 - x0) / len) * bend
+      const put = (t: number) => {
+        const x = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, y = (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1
+        el.setAttribute('transform', `translate(${x - x1} ${y - y1})`)
       }
-    })
+      put(0)
+      const o = { t: 0 }
+      tl.to(o, { t: 1, duration: dur, ease, onUpdate: () => put(o.t), onComplete: () => el.removeAttribute('transform') }, delay)
+      if (trail && trailLayer.current) {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+        path.setAttribute('d', `M${x0} ${y0} Q${cx} ${cy} ${x1} ${y1}`)
+        path.setAttribute('class', 'trail')
+        trailLayer.current.appendChild(path)
+        const L = path.getTotalLength()
+        tl.fromTo(path, { strokeDasharray: L, strokeDashoffset: L, opacity: 0.9 }, { strokeDashoffset: 0, duration: dur, ease }, delay)
+          .to(path, { opacity: 0, duration: 0.5, ease: 'power1.out', onComplete: () => path.remove() }, delay + dur)
+      }
+    }
+    const walkIn = (el: SVGCircleElement, delay: number, dur: number) => {
+      tl.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'none' }, delay)
+      fly(el, door[0], door[1], delay, dur, 'power2.out')
+    }
+
+    if (plan.kind === 'replan' && plan.diff && prevPlan) {
+      const moved = new Set(plan.diff.moved.map(m => m[0]))
+      const added = new Set(plan.diff.added)
+      let mi = 0, ai = 0
+      for (const el of els) {
+        const [gid, k] = el.dataset.key!.split('+')
+        const old = prevPlan.seats[gid]
+        if (moved.has(gid) && old && tablesById[old[0]]) {
+          const [x0, y0] = seatXY(tablesById[old[0]], old[1] + (+k || 0))
+          fly(el, x0, y0, 0.03 * mi++, 0.8, 'power3.inOut', !k)
+        } else if (added.has(gid)) {
+          walkIn(el, 0.35 + 0.03 * ai++, 0.8)
+        }
+      }
+    } else if (!prevPlan) {
+      const order: string[] = []
+      const byHome = new Map<string, SVGCircleElement[]>()
+      for (const el of [...els].sort((a, b) => +a.getAttribute('cy')! - +b.getAttribute('cy')!)) {
+        const h = guests?.[el.dataset.key!.split('+')[0]]?.household ?? el.dataset.key!
+        if (!byHome.has(h)) { byHome.set(h, []); order.push(h) }
+        byHome.get(h)!.push(el)
+      }
+      order.forEach((h, i) => byHome.get(h)!.forEach(el => walkIn(el, 0.15 + (i / order.length) * 0.95, 0.7)))
+    }
     return () => { tl.progress(1).kill() }   // interrupted (new plan, unmount): jump to the end state
-  }, [plan, prevPlan, tablesById])
+  }, [plan, prevPlan, tablesById])  // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div ref={wrap} className={`map${editing ? ' map-editing' : ''}${dim ? ' map-dim' : ''}`}>
@@ -410,7 +435,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
           const selected = selectedTable === t.id || (sel?.kind === 'table' && sel.i === i)
           const label = `Table ${t.label}. ${s ? `Warmth ${Math.round(s.warmth)} of 10.` : ''}${s?.accessible ? ' On the ramp path.' : ''}${plan ? ` ${n} guests.` : ''}`
           return (
-            <g key={t.id} style={{ '--i': i } as React.CSSProperties} className={`table${selected ? ' is-selected' : ''}${focusTables && !selected ? ' table-dim' : ''}`}
+            <g key={t.id} style={{ '--i': popRank[t.id] ?? i } as React.CSSProperties} className={`table${selected ? ' is-selected' : ''}${focusTables && !selected ? ' table-dim' : ''}`}
                tabIndex={editing ? -1 : 0} role="button" aria-label={label} aria-pressed={selected}
                onPointerDown={e => startDrag(e, { kind: 'table', i }, [t.x, t.y])}
                onPointerEnter={e => enterTable(e, t.id)} onPointerLeave={leaveTable}
@@ -432,7 +457,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
 
         {showDots && focusG && <Threads focus={focusG} dots={dots} guests={guests!} rules={rules ?? []} adj={derived.adjacency} />}
         <g ref={trailLayer} className="trails" />
-        <g ref={dotLayer} className="dots">
+        <g ref={dotLayer} className={`dots${highlight?.size && !family ? ' hl-mode' : ''}`}>
           {dots.map(d => (
             <circle key={d.key} data-key={d.key} cx={d.x} cy={d.y} r={DOT_R}
                     style={!d.ghost && symbolOf(d.g) ? { fill: `url(#dp-${d.g.side || 'none'}-${symbolOf(d.g)})` } : undefined}

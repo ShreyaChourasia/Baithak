@@ -1,3 +1,4 @@
+import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, type Guest, type Plan } from './api'
@@ -38,8 +39,9 @@ export default function Why({ eventId, guest, plan, anchor, onClose }: {
   }, [onClose])
 
   return createPortal(
-    <div ref={box} className="why" role="dialog" aria-label={`Why ${guest.name} sits here`} tabIndex={-1}
-         style={{ left: pos.left, top: pos.top }}>
+    <motion.div ref={box} className="why" role="dialog" aria-label={`Why ${guest.name} sits here`} tabIndex={-1}
+         style={{ left: pos.left, top: pos.top }} initial={{ opacity: 0, y: 6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}>
       <div className="why-head">
         <div>
           <p className="why-name">{guest.name}</p>
@@ -54,7 +56,7 @@ export default function Why({ eventId, guest, plan, anchor, onClose }: {
         {rest.length === 0 && <li className="faint">No special needs or rules for this guest: seated with their party.</li>}
       </ul>
       {line && <p className="why-line"><span className="faint small">In short</span> {line}</p>}
-    </div>,
+    </motion.div>,
     document.body,
   )
 }

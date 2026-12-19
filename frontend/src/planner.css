@@ -460,3 +460,30 @@ button.diff-num:hover { color: var(--marigold-ink); }
 .legend { max-width: calc(100% - 48px); }
 @media (prefers-reduced-motion: reduce) { .table-card { animation: none; } }
 .map { user-select: none; -webkit-user-select: none; }
+.dots.hl-mode .dot-dim { opacity: 0.35; }
+
+/* ---------- Motion moments (React side uses motion/react) ---------- */
+.diff { translate: none; animation: none; }
+.result { animation: none; }
+.meter i { animation: none; }
+.rule-list li { animation: none; }
+.why { animation: none; }
+.tabs button { position: relative; background: transparent !important; box-shadow: none !important; animation: none !important; }
+.tab-pill { position: absolute; inset: 0; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgb(60 35 15 / 0.14); }
+.tab-label { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+.plan-busy { flex-direction: column; gap: 6px; opacity: 1 !important; cursor: progress; }
+.plan-busy::after { display: none; }
+.busy-bar { display: flex; gap: 4px; width: 70%; }
+.busy-bar span { flex: 1; height: 4px; border-radius: 999px; background: rgb(42 30 26 / 0.15); transition: background-color 300ms var(--ease-out); }
+.busy-bar .done { background: var(--on-marigold); }
+.busy-bar .now { background: linear-gradient(90deg, var(--on-marigold) 0 40%, rgb(42 30 26 / 0.15) 40%); background-size: 250% 100%; animation: busy 1s linear infinite; }
+@keyframes busy { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.examples { display: grid; gap: 8px; }
+.example-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.example-chip { padding: 8px 14px; border-radius: 999px; border: 1px dashed var(--marigold); background: var(--marigold-soft); color: var(--marigold-ink);
+  font-weight: 500; cursor: pointer; transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out); }
+.example-chip:hover { background: #fbe3bb; transform: translateY(-1px); }
+.example-chip:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { .busy-bar .now { animation: none; } }
+.rule-actions { margin-left: auto; display: inline-flex; gap: 0; }
+.rule-meta .rule-actions .btn-quiet { margin-left: 0; padding: 0 7px; }
