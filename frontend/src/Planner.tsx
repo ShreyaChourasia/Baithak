@@ -1,6 +1,6 @@
 import { animate, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, type Derived, type Guest, type Plan, type Run, type Venue, type WeddingEvent, type Weights } from './api'
+import { api, type Derived, type Guest, type MoveCheck, type Plan, type Run, type Venue, type WeddingEvent, type Weights } from './api'
 import { DiffStrip, RsvpDialog } from './Rsvp'
 import Rules from './Rules'
 import { BrideGroom } from './components/BrideGroom'
@@ -38,6 +38,7 @@ export default function Planner({ eventId, play = false, onExit }: { eventId: st
     window.print()
   }
   const [focusRule, setFocusRule] = useState<string | null>(null)
+  const [move, setMove] = useState<{ guest: string; table: string; check: MoveCheck | null; error: string | null } | null>(null)
   const [rsvpOpen, setRsvpOpen] = useState(false)
   const [diff, setDiff] = useState<{ label: string | null } | null>(null)
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
@@ -65,6 +66,7 @@ export default function Planner({ eventId, play = false, onExit }: { eventId: st
         const r = await api.run(run.id)
         setRun(r)
         if (r.status === 'done') {
+          if (r.plan?.status === 'ok') localStorage.setItem(GUIDE_KEY, 'done')   // the guide's job is done
           setEv(await api.event(eventId)); setStale(null)
           if (r.plan?.kind === 'replan' && r.plan.status === 'ok' && r.plan.diff) {
             setDiff({ label: rsvpLabel.current })
@@ -109,7 +111,31 @@ export default function Planner({ eventId, play = false, onExit }: { eventId: st
       await startPlan(true)
     } catch (e) { setRun({ id: '', step: '', status: 'error', error: (e as Error).message, plan: null }) }
   }
+  const tryMove = async (guest: string, table: string) => {
+    setWhy(null); setSelected(null); setSheet(true)
+    setMove({ guest, table, check: null, error: null })
+    try { const check = await api.checkMove(ev.id, guest, table); setMove(m => m && m.guest === guest && m.table === table ? { ...m, check } : m) }
+    catch (e) { setMove(m => m && { ...m, error: (e as Error).message }) }
+  }
+  const keepHere = async () => {
+    if (!move?.check) return
+    try {
+      const { locks } = await api.lock(ev.id, move.guest, move.table)
+      setEv(e => e && { ...e, locks })
+      const label = `${move.check.guest} moved to Table ${move.check.table}`
+      setMove(null)
+      rsvpLabel.current = label
+      await startPlan(true)
+      rsvpLabel.current = label
+    } catch (e) { setMove(m => m && { ...m, error: (e as Error).message }) }
+  }
+  const unlock = async (gid: string) => {
+    const { locks } = await api.lock(ev.id, gid, null)
+    setEv(e => e && { ...e, locks })
+    await startPlan(true)
+  }
   const relax = async (action: string, ruleId?: string) => {
+    if (action === 'unlock' && ruleId?.startsWith('lock:')) return unlock(ruleId.slice(5))
     if (!ruleId) return
     const rules = action === 'make_soft' ? await api.patchRule(ev.id, ruleId, { hard: false }) : await api.deleteRule(ev.id, ruleId)
     setEv({ ...ev, rules })
@@ -169,7 +195,8 @@ export default function Planner({ eventId, play = false, onExit }: { eventId: st
           </div>
           <VenueMap lens={lens} focusRule={focusRule} zoomTo={zoomTo} venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing} rules={ev.rules}
                     highlight={highlight} selectedGuest={why ?? undefined} onSelectGuest={id => { setWhy(id); setSheet(true) }}
-                    selectedTable={selected} onSelectTable={id => { setSelected(id); setWhy(null); if (id) setSheet(true) }} onVenueChange={changeVenue} />
+                    selectedTable={selected} onSelectTable={id => { setSelected(id); setWhy(null); if (id) setSheet(true) }} onVenueChange={changeVenue}
+                    onMoveGuest={plan && !planning ? tryMove : undefined} />
           {diff && plan?.diff && plan.kind === 'replan' && (
             <DiffStrip plan={plan} label={diff.label} onHighlight={ids => setHighlight(new Set(ids))}
                        onDone={() => { setDiff(null); setHighlight(new Set()) }} />
@@ -184,14 +211,17 @@ export default function Planner({ eventId, play = false, onExit }: { eventId: st
             {sheet ? 'Show the map' : plan ? `${Object.keys(plan.seats).length} seated · rules and story` : 'Rules and goals'}
           </button>
           <div className="panel-scroll">
-            {why && plan && guests[why]
+            {move
+              ? <MoveCard move={move} locked={Object.keys(ev.locks ?? {}).length} onKeep={keepHere} onCancel={() => { setMove(null); setSheet(false) }} />
+              : why && plan && guests[why]
               ? <Why key={`${why}:${plan.version}`} eventId={ev.id} guest={guests[why]} plan={plan}
                      onClose={() => setWhy(null)} onTable={id => { setWhy(null); setSelected(id) }} />
               : selected && plan?.status === 'ok'
               ? <TableDetail id={selected} ev={ev} plan={plan} guests={guests} derived={ev.derived} onClose={() => setSelected(null)}
                              onWhy={id => setWhy(id)} />
               : <>
-                  {plan ? <PlanSummary plan={plan} ev={ev} /> : <FirstRun ev={ev} />}
+                  {plan ? <PlanSummary plan={plan} ev={ev} /> : <FirstRun ev={ev} guide={!demo} onPlan={() => startPlan()}
+                                                   onRule={() => { setTab('rules'); setSheet(true); requestAnimationFrame(() => document.getElementById('rule-text')?.focus()) }} />}
                   <details className="targets">
                     <summary>What matters most <span className="faint">sets the targets above</span></summary>
                     <Goals ev={ev} onChange={w => { setEv({ ...ev, weights: w }); if (plan) setStale('Goals changed. Plan again to apply them.') }} />
@@ -253,7 +283,7 @@ function ConflictCard({ plan, onRelax }: { plan: Plan; onRelax: (action: string,
             <li key={c.key}>
               <p>{c.text}</p>
               <div className="row-gap">
-                {c.relax.filter(x => x.action !== 'unlock').map(x => (
+                {c.relax.map(x => (
                   <button key={x.action} className="btn btn-xs" onClick={() => onRelax(x.action, c.key)}>{x.label}</button>
                 ))}
                 {c.relax.length === 0 && <span className="small conflict-fixed">This one can't be relaxed.</span>}
@@ -366,6 +396,35 @@ function GuestSearch({ ev, onPick }: { ev: WeddingEvent; onPick: (id: string) =>
 }
 
 /** Every plan so far: when, what triggered it, and how it scored. */
+/** Drag result: which hard rules the move would break, checked by the server before anything is saved. */
+function MoveCard({ move, locked, onKeep, onCancel }: {
+  move: { check: MoveCheck | null; error: string | null }; locked: number; onKeep: () => void; onCancel: () => void
+}) {
+  const c = move.check
+  return (
+    <section className="move-card block" aria-live="polite">
+      {move.error ? <p className="notice notice-error" role="alert">{move.error}</p>
+        : !c ? <p className="muted">Checking the rules…</p> : (
+          <>
+            <h3>Move {c.guest} to Table {c.table}?</h3>
+            {c.broken.length
+              ? <><p className="move-bad small">This breaks {c.broken.length === 1 ? 'a rule' : `${c.broken.length} rules`}:</p>
+                  <ul className="small">{c.broken.map(b => <li key={b}>{b}</li>)}</ul></>
+              : <p className="move-ok small">✓ No rule is broken.</p>}
+            {c.full && <p className="small muted">Table {c.table} is full, so the next plan will move someone else to make room.</p>}
+            <p className="small muted">“Keep here” locks {c.guest.split(' ')[0]} to Table {c.table} (their family stays with them) and plans again, moving as few people as it can.
+              {c.broken.length ? ' If the rules can’t all hold, you’ll see which ones and can unlock.' : ''}</p>
+            <div className="row-gap">
+              <button className="btn btn-primary" onClick={onKeep}>Keep here</button>
+              <button className="btn" onClick={onCancel}>Cancel</button>
+            </div>
+          </>
+        )}
+      {locked > 0 && <p className="small faint">{locked} guest{locked > 1 ? 's' : ''} locked so far.</p>}
+    </section>
+  )
+}
+
 function PlanHistory({ ev, plan, onPrint, onPoster }: { ev: WeddingEvent; plan: Plan | null; onPrint: (k: PrintKind) => void; onPoster: () => void }) {
   const [csvError, setCsvError] = useState<string | null>(null)
   if (!ev.plans.length) return <p className="small muted block">No plans yet. Your plans will be listed here as you make them.</p>
@@ -556,12 +615,34 @@ function CountUp({ value }: { value: number }) {
   return <strong ref={el}>{value}</strong>
 }
 
-function FirstRun({ ev }: { ev: WeddingEvent }) {
+const GUIDE_KEY = 'baithak.guide'
+
+function FirstRun({ ev, guide, onRule, onPlan }: { ev: WeddingEvent; guide: boolean; onRule: () => void; onPlan: () => void }) {
   const coming = ev.guests.filter(g => g.rsvp === 'yes').length
+  const [show, setShow] = useState(() => guide && localStorage.getItem(GUIDE_KEY) !== 'done')
+  const steps = [
+    { title: 'Add guests', done: coming > 0, text: coming > 0 ? `${coming} guests are in.` : 'Go back and upload your list, or try the demo wedding.' },
+    { title: 'Type a rule', done: ev.rules.length > 0, text: ev.rules.length ? `${ev.rules.length} rule${ev.rules.length > 1 ? 's' : ''} added.` : 'In your own words, like “Dadi heater ke paas”.', act: 'Type one', on: onRule },
+    { title: 'Plan seating', done: ev.plans.length > 0, text: 'Seats everyone and explains each seat.', act: 'Plan now', on: onPlan },
+  ]
+  const next = steps.findIndex(x => !x.done)
   return (
     <section className="result result-empty">
       <p className="result-big"><strong>{coming}</strong> guests to seat</p>
-      <p className="small muted">Add the family's rules below, or plan straight away. Every guest gets a reason for their seat.</p>
+      {show ? (
+        <div className="guide">
+          <ol>
+            {steps.map((x, i) => (
+              <li key={x.title} className={x.done ? 'g-done' : i === next ? 'g-next' : ''}>
+                <span className="g-num" aria-hidden="true">{x.done ? '✓' : i + 1}</span>
+                <div><strong>{x.title}</strong><p className="small muted">{x.text}</p></div>
+                {x.act && i === next && <button className="btn btn-xs" onClick={x.on}>{x.act}</button>}
+              </li>
+            ))}
+          </ol>
+          <button className="btn btn-quiet btn-xs" onClick={() => { localStorage.setItem(GUIDE_KEY, 'done'); setShow(false) }}>Hide this guide</button>
+        </div>
+      ) : <p className="small muted">Add the family's rules below, or plan straight away. Every guest gets a reason for their seat.</p>}
     </section>
   )
 }

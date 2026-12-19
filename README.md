@@ -2,7 +2,7 @@
 
 A winter wedding seating planner. It turns a guest list and plain-language family rules ("Dadi heater ke paas") into a seating plan that is warm, fair and conflict-free, explains every seat, and re-plans in seconds when RSVPs change. Built for the AWS winter hackathon.
 
-Status: **M5 done locally, plus the clarity pass**: map lenses (Warmth · Sides · Needs · Rules), venue features as labelled badges, ramp kept clear, details in the side panel, rule ✓/✗ with proof, scores against targets, guest search (`/`), plan history, washroom / pheras / buffet goals, optional held seats for late RSVPs, How it works view, printed seating chart and caterer CSV. AWS deploy (M2) is next and needs an AWS sign-in.
+Status: **M5 done locally, plus the clarity pass and M6 extras**: guest seat finder with a QR poster, Play demo, drag to reseat with a live rule check and locks, table cards / seating chart / caterer CSV, and a first-time guide. AWS deploy (M2) is in progress on `main`.
 
 ## Run locally
 
@@ -36,6 +36,26 @@ Screenshots per milestone live in `docs/screenshots/`.
 Type "Sharma chacha aur Verma mama ko alag rakhna" and a card shows what was understood, with chips when a name could mean more than one guest ("Which Dadi?"). Nothing is saved until you confirm. Amazon Bedrock (Nova 2 Lite, tool use with a strict JSON schema) reads the sentence when AWS is reachable; otherwise a small pattern parser does, and the panel says "AI offline, using basic parser". Either way the model only proposes; names are matched to guests in code and you confirm.
 
 Set `BEDROCK_MODEL_ID` to override the default `global.amazon.nova-2-lite-v1:0`, or `BEDROCK_DISABLED=1` to force the basic parser.
+
+## Guest seat finder
+
+Each wedding has an unguessable link, `#/find/<token>`. "Guest finder QR" in the Plans tab prints a poster with its QR code for the entrance. A guest types their name in Hindi or English (typos and spellings like Raakesh / राकेश both work) and sees only their own table, big, on a simple map with a dotted path from the main entrance. The API (`GET /api/find/{token}`) returns only the matching guests' name, family name and table: no phone numbers, no list.
+
+## Play demo
+
+"▶ Play demo" on the start page runs the demo story against the real API: three Hinglish rules through the real parser and confirmation, a plan, "Why here?" on Dadi, then the Kapoor family's late RSVP and a stable re-plan. The demo wedding uses a fixed amount of solver work instead of a time limit, and the model is built in a fixed order, so every run gives the same plan (`solver/tests/test_determinism.py` checks it across processes). If a step fails, the demo stops and says where.
+
+## Moving a guest by hand
+
+Drag a guest's dot onto another table. The server checks the hard rules for that move at once (`POST /api/events/{id}/check-move`) and names any rule it breaks. "Keep here" locks the guest (and their family) to that table and plans again, moving as few people as it can; a conflict card offers "Unlock" if the rules can't all hold.
+
+## Exports
+
+Plans tab: print the seating chart or one card per table (the browser's "Save as PDF" works), and download the caterer CSV (`GET /api/events/{id}/export.csv`: table, guest, diet, language, needs).
+
+## Credits
+
+QR codes: [`qrcode`](https://github.com/soldair/node-qrcode) (MIT).
 
 ## Architecture and deploy
 

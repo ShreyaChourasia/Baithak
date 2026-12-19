@@ -720,3 +720,28 @@ kbd { font: 600 var(--t-s) var(--ui); padding: 0 6px; border: 1px solid var(--li
 a.btn { text-decoration: none; color: inherit; display: inline-flex; align-items: center; }
 .planner:has(> .demo-bar) { grid-template-rows: 68px auto auto 1fr; }
 @media (max-width: 900px) { .planner:has(> .demo-bar) { grid-template-rows: auto auto auto 1fr; } }
+
+/* drag a guest to another table */
+.map .dot { cursor: grab; touch-action: none; }
+.gdrag { pointer-events: none; }
+.gdrag-target { fill: var(--accent-soft); fill-opacity: 0.55; stroke: var(--accent); stroke-width: 0.25; stroke-dasharray: 0.6 0.4; }
+.gdrag-dot { stroke: #fff; stroke-width: 0.2; filter: drop-shadow(0 0.3px 0.6px rgb(0 0 0 / 0.35)); }
+.gdrag-dot.side-bride { fill: var(--rani); } .gdrag-dot.side-groom { fill: var(--peacock); } .gdrag-dot.side-none { fill: var(--ink-2); }
+.move-card { display: grid; gap: 8px; }
+.move-card h3 { margin: 0; font: 600 var(--t-m) var(--ui); }
+.move-card ul { margin: 0; padding-left: 1.1em; }
+.move-ok { color: var(--ok); }
+.move-bad { color: var(--off); }
+.map:not(.map-editing) .fbadges { pointer-events: none; }   /* badges only move in the editor; never block a guest under them */
+
+/* first-time guide */
+.guide { display: grid; gap: 8px; margin-top: 8px; }
+.guide ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.guide li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); }
+.guide li p { margin: 0; }
+.g-num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: var(--t-s); background: var(--surface-2); color: var(--ink-2); }
+.g-next { border-color: var(--accent); background: var(--accent-soft); }
+.g-next .g-num { background: var(--accent); color: #fff; }
+.g-done .g-num { background: var(--ok); color: #fff; }
+.g-done strong { color: var(--ink-2); }
+.guide > .btn { justify-self: start; }

@@ -26,6 +26,7 @@ type Props = {
   lens?: Lens
   focusRule?: string | null        // Rules lens: show just this rule
   zoomTo?: { id: string; n: number } | null   // guest search: pan and zoom to this guest, pulse their seat ('' = fit)
+  onMoveGuest?: (guestId: string, tableId: string) => void   // drag a guest dot onto another table
 }
 export type Lens = 'warmth' | 'sides' | 'needs' | 'rules'
 type View = { x: number; y: number; w: number; h: number }
@@ -122,7 +123,7 @@ function heatImages(heat: Derived['heat']) {
   return { warm: warm.big.toDataURL(), cold: cold.big.toDataURL() }
 }
 
-export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange, rules, lens = 'warmth', focusRule, zoomTo }: Props) {
+export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange, rules, lens = 'warmth', focusRule, zoomTo, onMoveGuest }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
@@ -213,6 +214,35 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
     const p = pt.matrixTransform(svg.current!.getScreenCTM()!.inverse())
     return [p.x, p.y]
   }
+  // Drag a guest to another table (outside the venue editor). A short press stays a click.
+  const [gdrag, setGdrag] = useState<{ id: string; from: string; x: number; y: number; sx: number; sy: number; moved: boolean } | null>(null)
+  const dropTable = (x: number, y: number) => {
+    let best: string | null = null, bd = 3.5
+    for (const t of v.tables) { const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; best = t.id } }
+    return best
+  }
+  const gDown = (e: React.PointerEvent, id: string, from: string) => {
+    if (!onMoveGuest || editing || e.button !== 0) return
+    e.stopPropagation()
+    ;(e.target as Element).setPointerCapture(e.pointerId)
+    const [x, y] = toSvg(e)
+    setGdrag({ id, from, x, y, sx: x, sy: y, moved: false })
+  }
+  const gMove = (e: React.PointerEvent) => {
+    if (!gdrag) return
+    const [x, y] = toSvg(e)
+    setGdrag({ ...gdrag, x, y, moved: gdrag.moved || Math.hypot(x - gdrag.sx, y - gdrag.sy) > 0.8 })
+  }
+  const gUp = () => {
+    if (!gdrag) return
+    if (gdrag.moved) {
+      suppressClick.current = true; setTimeout(() => { suppressClick.current = false }, 0)
+      const t = dropTable(gdrag.x, gdrag.y)
+      if (t && t !== gdrag.from) onMoveGuest?.(gdrag.id, t)
+    }
+    setGdrag(null)
+  }
+  const target = gdrag?.moved ? dropTable(gdrag.x, gdrag.y) : null
   const snap = (n: number, max: number) => Math.max(0, Math.min(max, Math.round(n * 2) / 2))
 
   const startDrag = (e: React.PointerEvent, d: Omit<Drag, 'ox' | 'oy'>, at: [number, number]) => {
@@ -407,7 +437,8 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
       )}
       <svg ref={svg} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet"
            onPointerDown={panDown}
-           onPointerMove={e => { move(e); panMove(e) }} onPointerUp={e => { end(); panUp(e) }} onPointerCancel={e => { end(); panUp(e) }}
+           onPointerMove={e => { move(e); panMove(e); gMove(e) }} onPointerUp={e => { end(); panUp(e); gUp() }}
+           onPointerCancel={e => { end(); panUp(e); setGdrag(null) }}
            onClickCapture={e => { if (suppressClick.current) { e.stopPropagation(); e.preventDefault() } }}
            onClick={() => { onSelectTable?.(null); setSel(null) }}
            role="img" aria-label={`${v.name || 'Venue'} map with ${v.tables.length} tables`}>
@@ -480,11 +511,18 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
                     style={lens === 'needs' && !d.ghost && symbolOf(d.g) ? { fill: `url(#dp-${symbolOf(d.g)})` } : undefined}
                     onPointerEnter={e => { if (e.pointerType === 'mouse') setHoverG(d.g.id) }} onPointerLeave={() => setHoverG(null)}
                     className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}${pulse === d.g.id ? ' dot-pulse' : ''}${focused(d) ? '' : ' dot-dim'}${inLens(d.g) ? ' in-lens' : ' dot-out'}`}
+                    onPointerDown={d.ghost ? undefined : e => gDown(e, d.g.id, d.tid)}
                     onClick={e => { e.stopPropagation(); onSelectGuest?.(d.g.id) }}>
               {!d.ghost && <title>{d.g.name}{d.g.relation ? `, ${d.g.relation}` : ''}</title>}
             </circle>
           ))}
         </g>
+        {gdrag?.moved && (
+          <g className="gdrag" aria-hidden="true">
+            {target && (() => { const t = v.tables.find(x => x.id === target)!; return <circle cx={t.x} cy={t.y} r="2.9" className="gdrag-target" /> })()}
+            <circle cx={gdrag.x} cy={gdrag.y} r={DOT_R * 1.6} className={`gdrag-dot side-${guests?.[gdrag.id]?.side ?? 'none'}`} />
+          </g>
+        )}
         {showDots && lens === 'rules' && <RuleLines rules={shownRules} dots={dots} adj={derived.adjacency} />}
         <g className="fbadges">
           {v.features.map((f, i) => BADGE[f.kind] && (

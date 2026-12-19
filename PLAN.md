@@ -44,10 +44,11 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 - [ ] `docs/deploy.md` with every console step
 
 ## M6: P1 extras
-- [ ] Guest seat finder (mobile, Hindi/English, typo-tolerant, path from entrance, event token)
+- [x] Guest seat finder (mobile, Hindi/English, typo-tolerant, path from entrance, event token)
 - [x] Seating chart (print to PDF) and caterer CSV
-- [ ] QR poster, place cards
-- [ ] Drag to reseat, live rule check, lock
+- [x] QR poster, table cards
+- [x] Drag to reseat, live rule check, lock
+- [x] First-time guide (three steps, dismissable)
 - [x] Plan history list (Plans tab)
 - [ ] Plan compare + restore
 - [ ] Cognito behind a flag
@@ -64,5 +65,5 @@ Deadline: Sunday night. Demo story (brief §8) is the acceptance test. If a mile
 ## M7: Polish and demo
 - [ ] premium-web-design review (Impeccable audit + anti-slop)
 - [ ] Phone widths, reduce-motion, keyboard, 4.5:1 contrast
-- [ ] "Demo mode" button replays §8 reliably
+- [x] "Play demo" button replays §8 steps 1-4, same plan every run
 - [ ] `docs/architecture.md` Mermaid diagram, README final
