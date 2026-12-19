@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# PR runs cancel stale ones; main runs queue so a deploy is never cut off mid-CloudFormation.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test-python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev,api]"
+      - run: pytest -q
+
+  test-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test-python, test-frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: https://baithak.parthg.me
+    permissions:
+      id-token: write
+      contents: read
+    concurrency:
+      group: deploy-aws
+      cancel-in-progress: false
+    env:
+      AWS_REGION: ap-south-1
+      STACK: baithak
+      # Not a secret; the repo variable overrides it. Role comes from deploy/github-oidc.yaml.
+      ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN || 'arn:aws:iam::550842784272:role/baithak-github-deploy' }}
+    steps:
+      - name: Skip when the deploy role is not configured
+        if: env.ROLE_ARN == ''
+        run: echo "::notice::AWS_DEPLOY_ROLE_ARN not set; checks passed, deploy skipped (see docs/deploy.md)."
+
+      - if: env.ROLE_ARN != ''
+        uses: actions/checkout@v4
+
+      - if: env.ROLE_ARN != ''
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: baithak-gha-${{ github.run_id }}
+
+      - if: env.ROLE_ARN != ''
+        uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      - if: env.ROLE_ARN != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - if: env.ROLE_ARN != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Backend (sam build + deploy)
+        if: env.ROLE_ARN != ''
+        # samconfig.toml is gitignored, so every flag is explicit. CloudFormation rolls back a failed update.
+        run: |
+          sam build
+          sam deploy --stack-name "$STACK" --region "$AWS_REGION" --capabilities CAPABILITY_IAM \
+            --resolve-s3 --resolve-image-repos --no-confirm-changeset --no-fail-on-empty-changeset
+
+      - name: Frontend (Amplify)
+        if: env.ROLE_ARN != ''
+        run: |
+          pip install boto3
+          (cd frontend && npm ci)
+          python scripts/deploy_frontend.py "$STACK"
+
+      - name: Smoke test the live site
+        if: env.ROLE_ARN != ''
+        run: python scripts/smoke_live.py https://baithak.parthg.me
+
+      - name: Show recent stack events
+        if: failure() && env.ROLE_ARN != ''
+        run: |
+          aws cloudformation describe-stack-events --stack-name "$STACK" --max-items 20 \
+            --query 'StackEvents[].[Timestamp,LogicalResourceId,ResourceStatus,ResourceStatusReason]' --output table

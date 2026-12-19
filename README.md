@@ -60,3 +60,5 @@ QR codes: [`qrcode`](https://github.com/soldair/node-qrcode) (MIT).
 ## Architecture and deploy
 
 Runs on AWS in `ap-south-1`: Amplify Hosting (frontend) → API Gateway → Lambda (FastAPI) → Step Functions "Plan" workflow (validate → read rules → solve → explain → save) on a container-image Lambda with OR-Tools, Amazon Bedrock for typed rules, S3 for event documents and DynamoDB for the index and live plan runs. One `sam deploy` sets it all up. Diagram and design notes: `docs/architecture.md`. Steps: `docs/deploy.md`.
+
+CI/CD: GitHub Actions runs the tests on every PR and deploys `main` to AWS over OIDC, then smoke-tests the live site (`docs/deploy.md`, CI/CD).
