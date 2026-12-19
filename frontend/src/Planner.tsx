@@ -22,6 +22,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   const [diff, setDiff] = useState<{ label: string | null } | null>(null)
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
   const [tab, setTab] = useState<'rules' | 'goals'>('rules')
+  const [sheet, setSheet] = useState(false)          // phone: is the bottom sheet pulled up?
   const rsvpLabel = useRef<string | null>(null)
 
   useEffect(() => { api.event(eventId).then(setEv).catch(e => setLoadError(e.message)) }, [eventId])
@@ -124,7 +125,11 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           <Legend />
         </section>
 
-        <aside className="panel">
+        <aside className={`panel${sheet ? ' sheet-open' : ''}`}>
+          <button className="sheet-handle" aria-expanded={sheet} onClick={() => setSheet(!sheet)}>
+            <span aria-hidden="true" className="sheet-grip" />
+            {sheet ? 'Show the map' : plan ? `${Object.keys(plan.seats).length} seated · rules and story` : 'Rules and goals'}
+          </button>
           <div className="panel-scroll">
             {selected && plan?.status === 'ok'
               ? <TableDetail id={selected} ev={ev} plan={plan} guests={guests} derived={ev.derived} onClose={() => setSelected(null)}

@@ -492,3 +492,45 @@ button.diff-num:hover { color: var(--marigold-ink); }
 .story ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 0.95rem; }
 .story li { padding-left: 18px; position: relative; }
 .story li::before { content: ""; position: absolute; left: 2px; top: 0.55em; width: 8px; height: 8px; border-radius: 50%; background: var(--marigold); box-shadow: 0 0 0 3px var(--marigold-soft); }
+
+/* ---------- Phone: the panel becomes a bottom sheet over the map ---------- */
+.sheet-handle { display: none; }
+@media (max-width: 900px) {
+  .planner { height: 100dvh; overflow: hidden; }
+  .workspace { display: block; position: relative; height: 100%; overflow: hidden; }
+  .map-wrap { height: calc(100% - 132px); padding: 6px 6px 8px; display: grid; grid-template-rows: 1fr auto; gap: 6px; }
+  .map { height: 100%; aspect-ratio: auto; min-height: 0; }
+  .legend { position: static; max-width: none; overflow-x: auto; flex-wrap: nowrap; white-space: nowrap; border-radius: 999px; justify-content: flex-start; }
+  .panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; height: 86dvh; display: grid;
+    grid-template-rows: auto auto 1fr; border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0;
+    box-shadow: 0 -12px 40px -18px rgb(60 35 15 / 0.4); transform: translateY(calc(86dvh - 132px));
+    transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .panel.sheet-open { transform: translateY(0); }
+  .sheet-handle { display: grid; justify-items: center; gap: 6px; padding: 8px 16px 2px; border: 0; background: none;
+    color: var(--ink-2); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+  .sheet-grip { width: 44px; height: 5px; border-radius: 999px; background: var(--line-2); }
+  .panel-foot { order: -1; grid-row: 2; position: static; border-top: 0; padding: 6px 16px 10px; }
+  .panel-scroll { grid-row: 3; overflow-y: auto; overscroll-behavior: contain; }
+  .panel:not(.sheet-open) .panel-foot .steps { display: none; }
+  .diff { top: 4px; }
+}
+@media (max-width: 900px) {
+  .topbar-title .couple-phone { display: inline-block; }
+  .map-wrap { height: auto; max-height: calc(100% - 132px); align-content: start; grid-template-rows: auto auto; }
+  .map { height: auto; aspect-ratio: 66 / 50; }
+}
+@media (max-width: 900px) {
+  .topbar { gap: 6px 12px; padding: 8px 12px; }
+  .brand-btn { font-size: 1.1rem; }
+  .brand-btn .brand-hi { display: none; }
+  .topbar-title { gap: 6px; }
+  .topbar-title h2 { font-size: 1.15rem; }
+  .topbar-actions { margin-left: 0; width: 100%; }
+  .topbar-actions .btn { flex: 1; }
+  .map-zoom { top: auto; bottom: 4px; right: 4px; }
+  .map-zoom .btn { min-height: 32px; min-width: 32px; font-size: 0.8rem; }
+}
+/* status shows as the Kept / Not kept label, not a side stripe */
+.rule-list li, .rule-list li:has(.kept), .rule-list li:has(.broken) { border-left: 1px solid var(--line); }
+.rule-list li:has(.broken) { border-color: var(--danger-line); background: #fffafa; }
+.tab-count { animation: pop 300ms cubic-bezier(0.16, 1, 0.3, 1); }
