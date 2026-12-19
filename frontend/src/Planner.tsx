@@ -11,6 +11,7 @@ import HowItWorks from './HowItWorks'
 import Why from './Why'
 import { familyLine } from './lib/names'
 import { judge, targetFor, type ScoreKey } from './lib/scores'
+import { catererCsv, chart } from './lib/exports'
 import './planner.css'
 
 export default function Planner({ eventId, onExit }: { eventId: string; onExit: () => void }) {
@@ -192,7 +193,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
                         }} />
                       : tab === 'guests'
                       ? <GuestSearch ev={ev} onPick={id => { setWhy(id); setZoomTo({ id, n: Date.now() }) }} />
-                      : <PlanHistory ev={ev} />}
+                      : <PlanHistory ev={ev} plan={plan} guests={guests} />}
                   </div>
                 </>}
           </div>
@@ -214,6 +215,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
         </aside>
       </main>
       <HowItWorks ev={ev} run={run} open={how} onClose={() => setHow(false)} />
+      {plan?.status === 'ok' && <PrintChart ev={ev} plan={plan} guests={guests} />}
       {rsvpOpen && <RsvpDialog guests={ev.guests} onApply={applyRsvp} onClose={() => setRsvpOpen(false)} />}
     </div>
   )
@@ -342,9 +344,24 @@ function GuestSearch({ ev, onPick }: { ev: WeddingEvent; onPick: (id: string) =>
 }
 
 /** Every plan so far: when, what triggered it, and how it scored. */
-function PlanHistory({ ev }: { ev: WeddingEvent }) {
+function PlanHistory({ ev, plan, guests }: { ev: WeddingEvent; plan: Plan | null; guests: Record<string, Guest> }) {
   if (!ev.plans.length) return <p className="small muted block">No plans yet. Your plans will be listed here as you make them.</p>
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([catererCsv(plan!, ev.venue, guests)], { type: 'text/csv;charset=utf-8' }))
+    Object.assign(document.createElement('a'), { href: url, download: `${ev.name} - caterer.csv` }).click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
   return (
+    <>
+    {plan?.status === 'ok' && (
+      <div className="exports block">
+        <p className="small muted">For the venue team and the caterer, from plan {plan.version}:</p>
+        <div className="export-btns">
+          <button className="btn" onClick={() => window.print()}>Print seating chart</button>
+          <button className="btn" onClick={download}>Caterer CSV</button>
+        </div>
+      </div>
+    )}
     <ol className="plan-history block">
       {[...ev.plans].reverse().map(p => {
         const d = p.diff
@@ -359,6 +376,25 @@ function PlanHistory({ ev }: { ev: WeddingEvent }) {
         )
       })}
     </ol>
+    </>
+  )
+}
+
+/** Printed seating chart for the venue team: table, then names in seat order. Screen never shows it. */
+function PrintChart({ ev, plan, guests }: { ev: WeddingEvent; plan: Plan; guests: Record<string, Guest> }) {
+  return (
+    <section className="print-chart" aria-hidden="true">
+      <h1>{ev.name} · seating chart</h1>
+      <p>Plan {plan.version} · {Object.keys(plan.seats).length} guests</p>
+      <div className="pc-grid">
+        {chart(plan, ev.venue, guests).map(t => (
+          <div key={t.label} className="pc-table">
+            <h2>Table {t.label}</h2>
+            <ol>{t.people.map(g => <li key={g.id}>{g.name}{g.tags.includes('wheelchair') ? ' (wheelchair)' : ''}</li>)}</ol>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 

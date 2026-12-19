@@ -670,3 +670,19 @@ kbd { font: 600 var(--t-s) var(--ui); padding: 0 6px; border: 1px solid var(--li
   .how-edge { flex: none; } .how-sf ol { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .how-now { animation: none; } }
+
+/* exports */
+.exports { display: grid; gap: 8px; margin-bottom: 10px; }
+.export-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.print-chart { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff; }
+  .planner > :not(.print-chart) { display: none !important; }
+  .print-chart { display: block; color: #000; font: 11pt/1.35 var(--ui); }
+  .print-chart h1 { font: 400 20pt var(--display); margin: 0 0 2mm; }
+  .pc-grid { columns: 3; column-gap: 8mm; margin-top: 6mm; }
+  .pc-table { break-inside: avoid; margin-bottom: 5mm; }
+  .pc-table h2 { font: 600 12pt var(--ui); margin: 0 0 1mm; border-bottom: 0.4pt solid #000; }
+  .pc-table ol { margin: 0; padding-left: 5mm; }
+}
