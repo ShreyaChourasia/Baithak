@@ -435,3 +435,28 @@ button.diff-num:hover { color: var(--marigold-ink); }
 .snow span { position: absolute; top: -12px; border-radius: 50%; background: rgb(79 115 145 / 0.45); animation: snowfall linear infinite; }
 @keyframes snowfall { to { transform: translate3d(var(--dx), 1100px, 0); } }
 .map svg { position: relative; }
+
+/* ---------- Guests tell the story ---------- */
+.warm-ring { fill: none; stroke-width: 0.16; opacity: 0.85; pointer-events: none; }
+.table-top { transform-box: fill-box; transform-origin: center; transition: fill 200ms var(--ease-out), transform 220ms var(--ease-out); }
+.map:not(.map-editing) .table:hover { transform: none; }
+.map:not(.map-editing) .table:hover .table-top { transform: scale(1.12); filter: drop-shadow(0 0.25px 0.5px rgb(60 35 15 / 0.35)); }
+.thread { fill: none; stroke: var(--marigold-ink); stroke-width: 0.07; stroke-opacity: 0.7; pointer-events: none; }
+.apart-line { stroke: var(--danger); stroke-width: 0.1; stroke-dasharray: 0.35 0.25; pointer-events: none; }
+.apart-label { font: 600 0.85px var(--ui); fill: var(--danger); text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 0.35px; pointer-events: none; }
+.table-card { position: absolute; z-index: 3; width: 290px; padding: 12px 14px; display: grid; gap: 6px; pointer-events: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px -16px rgb(60 35 15 / 0.35);
+  animation: fade 160ms var(--ease-out); font-size: 0.9rem; }
+.tc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tc-head strong { font: 400 1.3rem var(--display); }
+.tc-head span { color: var(--marigold-ink); font-weight: 600; }
+.tc-fams { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.85rem; }
+.tc-fams li span:first-child { font-weight: 600; }
+.tc-why { color: var(--peacock-ink); font-weight: 500; }
+.map-zoom { position: absolute; top: 4px; right: 4px; z-index: 2; display: flex; gap: 6px; }
+.map-zoom .btn { min-height: 36px; min-width: 36px; padding: 0 10px; font-size: 0.9rem; background: rgb(255 253 248 / 0.92); }
+.lg-sym { width: 14px; height: 14px; }
+.lg-ring { border-radius: 50%; background: none; border: 2.5px solid; border-color: #f2a33a #d6c8b2 #4f7391 #d6c8b2; }
+.legend { max-width: calc(100% - 48px); }
+@media (prefers-reduced-motion: reduce) { .table-card { animation: none; } }
+.map { user-select: none; -webkit-user-select: none; }

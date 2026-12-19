@@ -1,6 +1,6 @@
 import { gsap } from 'gsap'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { Derived, Feature, Guest, Plan, Table, Venue } from './api'
+import type { Derived, Feature, Guest, Plan, SavedRule, Table, Venue } from './api'
 import { BrideGroom } from './components/BrideGroom'
 
 const SEAT_R = 1.55   // metres from table centre to seat
@@ -21,6 +21,53 @@ type Props = {
   selectedTable?: string | null
   onSelectTable?: (id: string | null) => void
   onVenueChange?: (v: Venue) => void
+  rules?: SavedRule[]
+}
+type View = { x: number; y: number; w: number; h: number }
+
+/** The symbol a guest's dot carries, most important first. */
+function symbolOf(g: Guest): 'wheelchair' | 'hearing' | 'infant' | 'elder' | null {
+  if (g.tags.includes('wheelchair')) return 'wheelchair'
+  if (g.tags.includes('hearing_impaired')) return 'hearing'
+  if (g.age !== null && g.age <= 1) return 'infant'
+  if (g.age !== null && g.age >= 75) return 'elder'
+  return null
+}
+const SIDE_FILL: Record<string, string> = { bride: '#d6336c', groom: '#12897b', none: '#7f6e60' }
+
+/** White marks drawn in a 0..1 box, so they ride along with the dot wherever it is animated to. */
+export function SymbolMark({ sym }: { sym: string }) {
+  const st = { fill: 'none', stroke: '#fff', strokeWidth: 0.1, strokeLinecap: 'round' as const }
+  if (sym === 'elder') return <circle cx=".5" cy=".5" r=".28" {...st} />
+  if (sym === 'infant') return <circle cx=".5" cy=".5" r=".15" fill="#fff" />
+  if (sym === 'wheelchair') return <><circle cx=".5" cy=".55" r=".22" {...st} strokeWidth={0.09} /><path d="M.5 .2 v.35 h.18" {...st} strokeWidth={0.09} /></>
+  return <path d="M.4 .28 q.16 .22 0 .44 M.56 .2 q.26 .3 0 .6" {...st} strokeWidth={0.09} />
+}
+function DotPatterns() {
+  return <>{Object.entries(SIDE_FILL).flatMap(([side, fill]) => ['elder', 'infant', 'wheelchair', 'hearing'].map(sym => (
+    <pattern key={`${side}-${sym}`} id={`dp-${side}-${sym}`} patternContentUnits="objectBoundingBox" width="1" height="1">
+      <circle cx=".5" cy=".5" r=".5" fill={fill} /><SymbolMark sym={sym} />
+    </pattern>
+  )))}</>
+}
+
+/** Table ring colour from warmth: cool slate when draughty, through sand, to amber by a heater. */
+function warmColor(w: number) {
+  const mix = (a: number[], b: number[], t: number) => a.map((x, i) => Math.round(x + (b[i] - x) * t))
+  const cold = [79, 115, 145], mid = [214, 200, 178], warm = [242, 163, 58]
+  const t = Math.max(0, Math.min(1, (w - 2) / 7))
+  const c = t < 0.5 ? mix(cold, mid, t * 2) : mix(mid, warm, (t - 0.5) * 2)
+  return `rgb(${c.join(' ')})`
+}
+
+/** Fewest table-to-table steps between two tables, using the solver's neighbour map. */
+function hops(adj: Record<string, string[]>, a: string, b: string) {
+  const seen = new Set([a]); let ring = [a]
+  for (let d = 0; ring.length; d++) {
+    if (ring.includes(b)) return d
+    ring = ring.flatMap(t => adj[t] ?? []).filter(t => !seen.has(t) && seen.add(t))
+  }
+  return -1
 }
 
 type Drag = { kind: 'table' | 'feature' | 'ramp'; i: number; p?: number; ox: number; oy: number }
@@ -71,7 +118,7 @@ function heatImages(heat: Derived['heat']) {
   return { warm: warm.big.toDataURL(), cold: cold.big.toDataURL() }
 }
 
-export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange }: Props) {
+export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange, rules }: Props) {
   const svg = useRef<SVGSVGElement>(null)
   const wrap = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
@@ -91,6 +138,77 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
   const v = draft ?? venue
   const heat = useMemo(() => heatImages(derived.heat), [derived.heat])
   const W = v.width, H = v.height
+  const fit: View = { x: -3, y: -3, w: W + 6, h: H + 6 }
+  const [view, setView] = useState<View | null>(null)          // null = fit to screen
+  const vb = view ?? fit
+  const k = box.w ? Math.min(box.w / vb.w, box.h / vb.h) : 0
+  const toPx = (x: number, y: number) => [(box.w - vb.w * k) / 2 + (x - vb.x) * k, (box.h - vb.h * k) / 2 + (y - vb.y) * k]
+  const clientToSvg = (cx: number, cy: number) => {
+    const pt = svg.current!.createSVGPoint(); pt.x = cx; pt.y = cy
+    const p = pt.matrixTransform(svg.current!.getScreenCTM()!.inverse()); return [p.x, p.y]
+  }
+  const zoomAt = (factor: number, cx: number, cy: number) => setView(cur => {
+    const c = cur ?? fit
+    const w = Math.max(fit.w * 0.22, c.w * factor)
+    if (w >= fit.w) return null
+    const f = w / c.w
+    return { x: cx - (cx - c.x) * f, y: cy - (cy - c.y) * f, w, h: c.h * f }
+  })
+  const pointers = useRef(new Map<number, [number, number]>())
+  const pan = useRef<{ x: number; y: number; view: View; moved: boolean; pinch?: number } | null>(null)
+  const suppressClick = useRef(false)
+  useEffect(() => {   // wheel zoom needs a non-passive listener to stop the page scrolling
+    const el = svg.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const [x, y] = clientToSvg(e.clientX, e.clientY)
+      zoomAt(Math.exp(e.deltaY * 0.0015), x, y)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  })
+  const panDown = (e: React.PointerEvent) => {
+    if (editing) return
+    pointers.current.set(e.pointerId, [e.clientX, e.clientY])
+    pan.current = { x: e.clientX, y: e.clientY, view: vb, moved: false }
+  }
+  const panMove = (e: React.PointerEvent) => {
+    if (!pan.current || !pointers.current.has(e.pointerId)) return
+    pointers.current.set(e.pointerId, [e.clientX, e.clientY])
+    const pts = [...pointers.current.values()]
+    if (pts.length === 2) {          // pinch: zoom around the midpoint of two fingers
+      const d = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1])
+      if (pan.current.pinch) {
+        const [x, y] = clientToSvg((pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2)
+        zoomAt(pan.current.pinch / d, x, y)
+      }
+      pan.current.pinch = d; pan.current.moved = true
+      return
+    }
+    const dx = e.clientX - pan.current.x, dy = e.clientY - pan.current.y
+    if (!pan.current.moved && Math.hypot(dx, dy) < 5) return
+    if (!view) return                // nothing to pan when the whole tent fits
+    if (!pan.current.moved) svg.current?.setPointerCapture(e.pointerId)
+    pan.current.moved = true
+    setView({ ...pan.current.view, x: pan.current.view.x - dx / k, y: pan.current.view.y - dy / k })
+  }
+  const panUp = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId)
+    if (pan.current?.moved) { suppressClick.current = true; setTimeout(() => { suppressClick.current = false }, 0) }
+    if (!pointers.current.size) pan.current = null
+  }
+
+  // Hover: a table shows its card once the pointer settles; a guest lights up their family
+  const [hoverT, setHoverT] = useState<string | null>(null)
+  const [hoverG, setHoverG] = useState<string | null>(null)
+  const hoverTimer = useRef(0)
+  const enterTable = (e: React.PointerEvent, id: string) => {
+    if (editing || e.pointerType !== 'mouse') return
+    clearTimeout(hoverTimer.current)
+    hoverTimer.current = window.setTimeout(() => setHoverT(id), 160)
+  }
+  const leaveTable = () => { clearTimeout(hoverTimer.current); setHoverT(null) }
 
   const toSvg = (e: React.PointerEvent) => {
     const pt = svg.current!.createSVGPoint()
@@ -176,10 +294,11 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
     }
   }
 
-  const family = selectedGuest && guests?.[selectedGuest]?.household
+  const focusG = hoverG ?? selectedGuest ?? null
+  const family = focusG && guests?.[focusG]?.household
   const focused = (d: { g: Guest; tid: string }) =>
-    highlight?.size ? highlight.has(d.g.id)
-      : family ? d.g.household === family
+    family ? d.g.household === family
+      : highlight?.size ? highlight.has(d.g.id)
       : selectedTable ? d.tid === selectedTable : true
   const focusTables = !!selectedTable && !editing
 
@@ -247,11 +366,14 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
           <span className="faint small">Drag anything to move it. Warmth updates when you let go.</span>
         </div>
       )}
-      <svg ref={svg} viewBox={`-3 -3 ${W + 6} ${H + 6}`} preserveAspectRatio="xMidYMid meet"
-           onPointerMove={move} onPointerUp={end} onPointerCancel={end}
+      <svg ref={svg} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} preserveAspectRatio="xMidYMid meet"
+           onPointerDown={panDown}
+           onPointerMove={e => { move(e); panMove(e) }} onPointerUp={e => { end(); panUp(e) }} onPointerCancel={e => { end(); panUp(e) }}
+           onClickCapture={e => { if (suppressClick.current) { e.stopPropagation(); e.preventDefault() } }}
            onClick={() => { onSelectTable?.(null); setSel(null) }}
            role="img" aria-label={`${v.name || 'Venue'} map with ${v.tables.length} tables`}>
         <defs>
+          <DotPatterns />
           <radialGradient id="bk-glow">
             <stop offset="0" stopColor="#ffb648" stopOpacity="0.95" />
             <stop offset="0.45" stopColor="#f7a43a" stopOpacity="0.45" />
@@ -291,9 +413,11 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
             <g key={t.id} style={{ '--i': i } as React.CSSProperties} className={`table${selected ? ' is-selected' : ''}${focusTables && !selected ? ' table-dim' : ''}`}
                tabIndex={editing ? -1 : 0} role="button" aria-label={label} aria-pressed={selected}
                onPointerDown={e => startDrag(e, { kind: 'table', i }, [t.x, t.y])}
+               onPointerEnter={e => enterTable(e, t.id)} onPointerLeave={leaveTable}
                onClick={e => { e.stopPropagation(); if (!editing) onSelectTable?.(selectedTable === t.id ? null : t.id) }}
                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectTable?.(t.id) } }}>
               <circle cx={t.x} cy={t.y} r={SEAT_R + 0.75} className="table-hit" />
+              {s && <circle cx={t.x} cy={t.y} r={SEAT_R + 0.62} className="warm-ring" style={{ stroke: warmColor(s.warmth) }} />}
               <circle cx={t.x} cy={t.y} r={SEAT_R + 0.55} className="table-ring" />
               <circle cx={t.x} cy={t.y} r={TABLE_R} className="table-top" />
               {Array.from({ length: t.capacity }, (_, k) => {
@@ -306,10 +430,13 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
           )
         })}
 
+        {showDots && focusG && <Threads focus={focusG} dots={dots} guests={guests!} rules={rules ?? []} adj={derived.adjacency} />}
         <g ref={trailLayer} className="trails" />
         <g ref={dotLayer} className="dots">
           {dots.map(d => (
             <circle key={d.key} data-key={d.key} cx={d.x} cy={d.y} r={DOT_R}
+                    style={!d.ghost && symbolOf(d.g) ? { fill: `url(#dp-${d.g.side || 'none'}-${symbolOf(d.g)})` } : undefined}
+                    onPointerEnter={e => { if (e.pointerType === 'mouse') setHoverG(d.g.id) }} onPointerLeave={() => setHoverG(null)}
                     className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}${focused(d) ? '' : ' dot-dim'}`}
                     onClick={e => { e.stopPropagation(); onSelectGuest?.(d.g.id, (e.target as Element).getBoundingClientRect()) }}>
               {!d.ghost && <title>{d.g.name}{d.g.relation ? `, ${d.g.relation}` : ''}</title>}
@@ -317,7 +444,79 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
           ))}
         </g>
       </svg>
-      {!editing && <Couple venue={v} box={box} celebrate={plan?.status === 'ok' ? plan.version : undefined} />}
+      {!editing && <Couple venue={v} toPx={toPx} k={k} celebrate={plan?.status === 'ok' ? plan.version : undefined} />}
+      {!editing && !dim && (
+        <div className="map-zoom" role="group" aria-label="Zoom">
+          <button className="btn" aria-label="Zoom in" onClick={() => zoomAt(0.7, vb.x + vb.w / 2, vb.y + vb.h / 2)}>+</button>
+          <button className="btn" aria-label="Zoom out" onClick={() => zoomAt(1 / 0.7, vb.x + vb.w / 2, vb.y + vb.h / 2)} disabled={!view}>−</button>
+          <button className="btn" onClick={() => setView(null)} disabled={!view}>Fit to screen</button>
+        </div>
+      )}
+      {hoverT && !editing && tablesById[hoverT] && (
+        <TableCard t={tablesById[hoverT]} s={derived.tables[hoverT]} plan={plan} guests={guests} at={toPx(tablesById[hoverT].x, tablesById[hoverT].y)}
+                   r={(SEAT_R + 0.8) * k} boxW={box.w} />
+      )}
+    </div>
+  )
+}
+
+/** Thin threads from the focused guest to the rest of their family, and a dashed line to anyone
+ *  they must be kept apart from, labelled with the real table distance. */
+function Threads({ focus, dots, guests, rules, adj }: {
+  focus: string; dots: { key: string; x: number; y: number; g: Guest; ghost: boolean; tid: string }[]
+  guests: Record<string, Guest>; rules: SavedRule[]; adj: Record<string, string[]>
+}) {
+  const at = Object.fromEntries(dots.filter(d => !d.ghost).map(d => [d.g.id, d]))
+  const me = at[focus]
+  if (!me) return null
+  const fam = dots.filter(d => !d.ghost && d.g.household === guests[focus]?.household && d.g.id !== focus)
+  const apart = [...new Set(rules.filter(r => r.type === 'keep_apart' && r.guests.includes(focus)).flatMap(r => r.guests))]
+    .filter(id => id !== focus && at[id])
+  const curve = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    `M${a.x} ${a.y} Q${(a.x + b.x) / 2 + (b.y - a.y) * 0.15} ${(a.y + b.y) / 2 - (b.x - a.x) * 0.15} ${b.x} ${b.y}`
+  return (
+    <g className="threads" aria-hidden="true">
+      {fam.map(d => <path key={d.key} d={curve(me, d)} className="thread" />)}
+      {apart.map(id => {
+        const o = at[id], n = hops(adj, me.tid, o.tid)
+        return (
+          <g key={id}>
+            <path d={`M${me.x} ${me.y} L${o.x} ${o.y}`} className="apart-line" />
+            {n > 0 && <text x={(me.x + o.x) / 2} y={(me.y + o.y) / 2 - 0.5} className="apart-label">kept {n} {n === 1 ? 'table' : 'tables'} apart</text>}
+          </g>
+        )
+      })}
+    </g>
+  )
+}
+
+/** Hover card for a table: warmth, families, and why they are here, from the plan's own reasons. */
+function TableCard({ t, s, plan, guests, at, r, boxW }: {
+  t: Table; s: Derived['tables'][string] | undefined; plan?: Plan | null; guests?: Record<string, Guest>
+  at: number[]; r: number; boxW: number
+}) {
+  const ids = plan?.status === 'ok' ? plan.tables[t.id] ?? [] : []
+  const fams = new Map<string, string[]>()
+  for (const id of ids) { const g = guests?.[id]; if (g) fams.set(g.household, [...(fams.get(g.household) ?? []), g.name.split(' ')[0]]) }
+  const count = (code: string) => ids.filter(id => plan!.reasons[id]?.some(x => x.code === code)).length
+  const why = plan?.status === 'ok' ? [
+    count('WARM_PRIORITY') && `${count('WARM_PRIORITY')} seated here for warmth`,
+    count('ON_RAMP') && `${count('ON_RAMP')} on the ramp path`,
+    count('RULE') && `${count('RULE')} placed by your rules`,
+  ].filter(Boolean) as string[] : []
+  const facts = s ? [s.warm ? 'near a heater' : s.cold ? 'draughty' : '', s.accessible ? 'on the ramp path' : '', s.noise > 5 ? 'close to a speaker' : ''].filter(Boolean) : []
+  const right = at[0] + r + 300 < boxW
+  return (
+    <div className="table-card" style={{ left: right ? at[0] + r : at[0] - r, top: at[1], translate: right ? '0 -50%' : '-100% -50%' }} role="tooltip">
+      <p className="tc-head"><strong>Table {t.label}</strong>{s && <span>warmth {Math.round(s.warmth)}/10</span>}</p>
+      {facts.length > 0 && <p className="small muted">{facts.join(' · ')}</p>}
+      {fams.size > 0 && (
+        <ul className="tc-fams">
+          {[...fams].map(([h, names]) => <li key={h}><span>{h.replace(/ family$/, '')}</span> <span className="faint">{names.join(', ')}</span></li>)}
+        </ul>
+      )}
+      {why.length > 0 ? <p className="small tc-why">{why.join(' · ')}</p> : ids.length > 0 && <p className="small faint">Seated with their families</p>}
+      {!ids.length && <p className="small faint">{plan ? 'Nobody here in this plan.' : 'Plan seating to fill it.'}</p>}
     </div>
   )
 }
@@ -338,14 +537,12 @@ function Snow() {
 
 /** The couple stands on the mandap. Drawn as HTML over the map (Chrome misplaces animated HTML inside SVG
  *  foreignObject), positioned with the same maths as the SVG viewBox (xMidYMid meet, 3 m margin). */
-function Couple({ venue, box, celebrate }: { venue: Venue; box: { w: number; h: number }; celebrate?: number }) {
+function Couple({ venue, toPx, k, celebrate }: { venue: Venue; toPx: (x: number, y: number) => number[]; k: number; celebrate?: number }) {
   const f = venue.features.find(x => x.kind === 'stage' && x.w && x.h)
-  if (!f || !box.w) return null
-  const vw = venue.width + 6, vh = venue.height + 6
-  const k = Math.min(box.w / vw, box.h / vh)
-  const ox = (box.w - vw * k) / 2, oy = (box.h - vh * k) / 2
+  if (!f || !k) return null
   const w = Math.min(9, f.w! * 0.55) * k, h = w * 182 / 240
-  const left = ox + (f.x + f.w! / 2 + 3) * k - w / 2, top = oy + (f.y + f.h! + 3) * k - h + 0.15 * k
+  const [cx, bottom] = toPx(f.x + f.w! / 2, f.y + f.h! + 0.15)
+  const left = cx - w / 2, top = bottom - h
   return (
     <div className="couple" style={{ left, top, width: w }}>
       <BrideGroom size={w} celebrate={celebrate} />

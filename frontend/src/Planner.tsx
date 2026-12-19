@@ -4,7 +4,7 @@ import { api, type Derived, type Guest, type Plan, type Run, type Venue, type We
 import { DiffStrip, RsvpDialog } from './Rsvp'
 import Rules from './Rules'
 import { BrideGroom } from './components/BrideGroom'
-import VenueMap from './VenueMap'
+import VenueMap, { SymbolMark } from './VenueMap'
 import Toran from './components/Toran'
 import Why from './Why'
 import './planner.css'
@@ -113,7 +113,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
 
       <main className="workspace">
         <section className="map-wrap" aria-label="Venue map">
-          <VenueMap venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing}
+          <VenueMap venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing} rules={ev.rules}
                     highlight={highlight} selectedGuest={why?.id} onSelectGuest={(id, anchor) => setWhy({ id, anchor })}
                     selectedTable={selected} onSelectTable={setSelected} onVenueChange={changeVenue} />
           {diff && plan?.diff && plan.kind === 'replan' && (
@@ -368,13 +368,20 @@ function Progress({ ev, run, onRetry, onDismiss }: { ev: WeddingEvent; run: Run;
 }
 
 function Legend() {
+  const sym = (k: string) => (
+    <svg viewBox="0 0 1 1" className="lg lg-sym" aria-hidden="true"><circle cx=".5" cy=".5" r=".5" fill="#7f6e60" /><SymbolMark sym={k} /></svg>
+  )
   return (
     <ul className="legend" aria-label="Map key">
       <li><span className="lg lg-warm" />Warm, near a heater</li>
       <li><span className="lg lg-cold" />Cold, draughty</li>
       <li><span className="lg lg-dot side-bride" />Bride's side</li>
       <li><span className="lg lg-dot side-groom" />Groom's side</li>
-      <li><span className="lg lg-dot lg-empty" />Empty seat</li>
+      <li>{sym('elder')}Elder 75+</li>
+      <li>{sym('infant')}Baby</li>
+      <li>{sym('wheelchair')}Wheelchair</li>
+      <li>{sym('hearing')}Hearing support</li>
+      <li><span className="lg lg-ring" />Table ring: warm to cold</li>
     </ul>
   )
 }
