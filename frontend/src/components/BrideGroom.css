@@ -1,0 +1,117 @@
+/* Baithak · bride & groom figurine
+   Pure CSS animation on an inline SVG. No dependencies.
+   Respects prefers-reduced-motion. */
+
+.bg-couple {
+  display: inline-block;
+  line-height: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.bg-couple svg { overflow: visible; display: block; }
+
+/* every animated part rotates/scales around its own box */
+.bg-couple .bg-part { transform-box: fill-box; }
+
+/* ---------- idle: gentle breathing ---------- */
+.bg-groom, .bg-bride {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 600ms cubic-bezier(.34, 1.56, .64, 1);
+}
+.bg-groom-body { animation: bg-breathe 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.bg-bride-body { animation: bg-breathe 3.2s ease-in-out -1.6s infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes bg-breathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50%      { transform: translateY(-1.2px) scaleY(1.008); }
+}
+
+/* blinking */
+.bg-eyes { transform-origin: 50% 50%; animation: bg-blink 4.6s infinite; }
+.bg-bride .bg-eyes { animation-duration: 5.3s; animation-delay: -2s; }
+@keyframes bg-blink {
+  0%, 93%, 100% { transform: scaleY(1); }
+  95.5%         { transform: scaleY(0.12); }
+}
+
+/* groom: kalgi (turban plume) bobs */
+.bg-kalgi { transform-origin: 50% 100%; animation: bg-kalgi 2.4s ease-in-out infinite; }
+@keyframes bg-kalgi {
+  0%, 100% { transform: rotate(-6deg); }
+  50%      { transform: rotate(7deg); }
+}
+
+/* groom: turban tail (turra) sways */
+.bg-turra { transform-origin: 0% 0%; animation: bg-sway 3.6s ease-in-out infinite; }
+
+/* bride: veil drifts */
+.bg-veil { transform-origin: 50% 0%; animation: bg-veil 4.2s ease-in-out infinite; }
+@keyframes bg-veil {
+  0%, 100% { transform: rotate(-1.2deg) skewX(0.6deg); }
+  50%      { transform: rotate(1.2deg) skewX(-0.6deg); }
+}
+
+/* bride: jhumkas swing */
+.bg-jhumka { transform-origin: 50% 0%; animation: bg-swing 1.9s ease-in-out infinite; }
+.bg-jhumka.bg-r { animation-delay: -0.95s; }
+@keyframes bg-swing {
+  0%, 100% { transform: rotate(-12deg); }
+  50%      { transform: rotate(12deg); }
+}
+@keyframes bg-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50%      { transform: rotate(5deg); }
+}
+
+/* the garlands shimmer a little */
+.bg-mala { animation: bg-mala 2.8s linear infinite; }
+@keyframes bg-mala { to { stroke-dashoffset: -13; } }
+
+/* ---------- hover / focus: they look at each other ---------- */
+.bg-couple:hover .bg-groom,
+.bg-couple:focus-visible .bg-groom { transform: rotate(4deg); }
+.bg-couple:hover .bg-bride,
+.bg-couple:focus-visible .bg-bride { transform: rotate(-4deg); }
+.bg-couple:focus-visible { outline: 2px solid #E8A33D; outline-offset: 4px; border-radius: 12px; }
+
+/* ---------- celebrate: lean in, little hop, heart, petals ---------- */
+.bg-couple.is-celebrating .bg-groom { animation: bg-hop-l 900ms cubic-bezier(.34, 1.56, .64, 1) 2; }
+.bg-couple.is-celebrating .bg-bride { animation: bg-hop-r 900ms cubic-bezier(.34, 1.56, .64, 1) 120ms 2; }
+@keyframes bg-hop-l {
+  0%, 100% { transform: rotate(4deg) translateY(0); }
+  40%      { transform: rotate(6deg) translateY(-6px); }
+}
+@keyframes bg-hop-r {
+  0%, 100% { transform: rotate(-4deg) translateY(0); }
+  40%      { transform: rotate(-6deg) translateY(-6px); }
+}
+
+.bg-heart { opacity: 0; transform-origin: 50% 100%; }
+.bg-couple.is-celebrating .bg-heart { animation: bg-heart 1.8s cubic-bezier(.22, 1, .36, 1) forwards; }
+@keyframes bg-heart {
+  0%   { opacity: 0; transform: translateY(8px) scale(.3); }
+  25%  { opacity: 1; transform: translateY(0) scale(1.15); }
+  40%  { transform: translateY(-2px) scale(1); }
+  80%  { opacity: 1; transform: translateY(-10px) scale(1); }
+  100% { opacity: 0; transform: translateY(-16px) scale(.9); }
+}
+
+.bg-petal { opacity: 0; transform-origin: 50% 50%; }
+.bg-couple.is-celebrating .bg-petal {
+  animation: bg-fall var(--d, 2.2s) cubic-bezier(.45, .05, .55, .95) var(--delay, 0s) forwards;
+}
+@keyframes bg-fall {
+  0%   { opacity: 0; transform: translate(0, -14px) rotate(0deg); }
+  12%  { opacity: 1; }
+  50%  { transform: translate(var(--drift, 6px), 70px) rotate(200deg); }
+  85%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--drift, 6px) * -0.6), 150px) rotate(420deg); }
+}
+
+/* ---------- reduced motion: still, but the moment still shows ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .bg-couple *,
+  .bg-couple *::before,
+  .bg-couple *::after { animation: none !important; transition: none !important; }
+  .bg-couple.is-celebrating .bg-heart { opacity: 1; }
+}

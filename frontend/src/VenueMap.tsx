@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Derived, Feature, Guest, Plan, Table, Venue } from './api'
+import { BrideGroom } from './components/BrideGroom'
 
 const SEAT_R = 1.55   // metres from table centre to seat
 const TABLE_R = 1.0
@@ -72,6 +73,15 @@ function heatImages(heat: Derived['heat']) {
 
 export default function VenueMap({ venue, derived, plan, prevPlan, highlight, selectedGuest, onSelectGuest, guests, editing, dim, selectedTable, onSelectTable, onVenueChange }: Props) {
   const svg = useRef<SVGSVGElement>(null)
+  const wrap = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   const dotLayer = useRef<SVGGElement>(null)
   const trailLayer = useRef<SVGGElement>(null)
   const shown = useRef(plan?.version)
@@ -215,7 +225,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
   }, [plan, prevPlan, tablesById])
 
   return (
-    <div className={`map${editing ? ' map-editing' : ''}${dim ? ' map-dim' : ''}`}>
+    <div ref={wrap} className={`map${editing ? ' map-editing' : ''}${dim ? ' map-dim' : ''}`}>
       {editing && (
         <div className="map-tools" role="toolbar" aria-label="Venue editor">
           <button className="btn" onClick={() => add('table')}>Add table</button>
@@ -277,6 +287,24 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
           ))}
         </g>
       </svg>
+      {!editing && <Couple venue={v} box={box} celebrate={plan?.status === 'ok' ? plan.version : undefined} />}
+    </div>
+  )
+}
+
+/** The couple stands on the mandap. Drawn as HTML over the map (Chrome misplaces animated HTML inside SVG
+ *  foreignObject), positioned with the same maths as the SVG viewBox (xMidYMid meet, 3 m margin). */
+function Couple({ venue, box, celebrate }: { venue: Venue; box: { w: number; h: number }; celebrate?: number }) {
+  const f = venue.features.find(x => x.kind === 'stage' && x.w && x.h)
+  if (!f || !box.w) return null
+  const vw = venue.width + 6, vh = venue.height + 6
+  const k = Math.min(box.w / vw, box.h / vh)
+  const ox = (box.w - vw * k) / 2, oy = (box.h - vh * k) / 2
+  const w = Math.min(9, f.w! * 0.55) * k, h = w * 182 / 240
+  const left = ox + (f.x + f.w! / 2 + 3) * k - w / 2, top = oy + (f.y + f.h! + 3) * k - h + 0.15 * k
+  return (
+    <div className="couple" style={{ left, top, width: w }}>
+      <BrideGroom size={w} celebrate={celebrate} />
     </div>
   )
 }
@@ -301,6 +329,7 @@ function FeatureMark({ f, selected, editing, onDown }: {
       </g>
     )
   }
+  if (f.kind === 'stage' && f.w && f.h) return <Mandap f={f} cls={cls} onDown={onDown} />
   if (f.w && f.h) {
     return (
       <g className={cls} onPointerDown={e => onDown(e)}>
@@ -342,6 +371,25 @@ function FeatureMark({ f, selected, editing, onDown }: {
     <g className={cls} onPointerDown={e => onDown(e)}>
       <circle cx={f.x} cy={f.y} r="0.5" className="f-area" />
       <text x={f.x} y={f.y + 1.3} className="f-label">{f.label}</text>
+    </g>
+  )
+}
+
+/** The stage as a small mandap: platform, four pillars, a draped canopy with marigold strings. */
+function Mandap({ f, cls, onDown }: { f: Feature; cls: string; onDown: (e: React.PointerEvent) => void }) {
+  const x = f.x, y = f.y, w = f.w!, h = f.h!
+  const pillars = [x + 0.8, x + w * 0.27, x + w * 0.73, x + w - 0.8]
+  const swags = 4, sw = w / swags
+  const drape = `M${x} ${y + 0.3}` + Array.from({ length: swags }, (_, i) => ` Q${x + sw * i + sw / 2} ${y + 1.6} ${x + sw * (i + 1)} ${y + 0.3}`).join('') + ` L${x + w} ${y} L${x} ${y} Z`
+  return (
+    <g className={cls} onPointerDown={e => onDown(e)} aria-label={f.label}>
+      <rect x={x} y={y} width={w} height={h} rx="0.4" className="f-area mandap-floor" />
+      <rect x={x + 0.3} y={y + h - 0.7} width={w - 0.6} height="0.45" rx="0.2" className="mandap-step" />
+      {pillars.map((px, i) => <rect key={i} x={px - 0.17} y={y + 0.5} width="0.34" height={h - 1} rx="0.15" className="mandap-pillar" />)}
+      <path d={drape} className="mandap-drape" />
+      {Array.from({ length: swags + 1 }, (_, i) => (
+        <line key={i} x1={x + sw * i} y1={y + 0.3} x2={x + sw * i} y2={y + 1.9} className="mandap-string" />
+      ))}
     </g>
   )
 }

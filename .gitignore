@@ -12,3 +12,13 @@ samconfig.toml
 *.skill
 *.egg-info/
 .data/
+# third-party agent tooling installed locally (not part of the app)
+.claude/settings.local.json
+.claude/agents/
+.claude/skills/impeccable/
+.claude/skills/design-taste-frontend
+.claude/skills/motion-design
+.claude/skills/frontend-developer/
+.codex/
+skills-lock.json
+.agents/

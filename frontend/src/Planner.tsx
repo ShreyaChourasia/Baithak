@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { api, type Derived, type Guest, type Plan, type Run, type Venue, type WeddingEvent, type Weights } from './api'
 import { DiffStrip, RsvpDialog } from './Rsvp'
 import Rules from './Rules'
+import { BrideGroom } from './components/BrideGroom'
 import VenueMap from './VenueMap'
 import Why from './Why'
 import './planner.css'
@@ -94,6 +95,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
       <header className="topbar">
         <button className="brand brand-btn" onClick={onExit} aria-label="Baithak, back to start">Baithak <span className="brand-hi" lang="hi">बैठक</span></button>
         <div className="topbar-title">
+          <BrideGroom size={44} className="couple-phone" celebrate={plan?.version} />
           <h2>{ev.name}</h2>
           <span className="muted small">{guestLine(ev)}</span>
         </div>

@@ -405,3 +405,16 @@ button.diff-num:hover { color: var(--marigold-ink); }
   .heater-pulse, .heat, .toran, .plan-btn::after { animation: none !important; }
   .map .table:hover { transform: none; }
 }
+
+/* ---------- Mandap and couple ---------- */
+.mandap-floor { fill: var(--marigold-soft); stroke: var(--marigold); stroke-width: 0.1; }
+.mandap-step { fill: #f3d9ad; }
+.mandap-pillar { fill: #fff; stroke: var(--marigold-ink); stroke-width: 0.07; }
+.mandap-drape { fill: var(--rani); fill-opacity: 0.85; stroke: var(--marigold); stroke-width: 0.12; }
+.mandap-string { stroke: var(--marigold); stroke-width: 0.16; stroke-dasharray: 0.12 0.2; stroke-linecap: round; }
+.couple { position: absolute; z-index: 1; line-height: 0; }
+.couple-phone { display: none; }
+@media (max-width: 900px) {
+  .couple-phone { display: inline-block; margin-right: -4px; }
+  .topbar-title { align-items: center; }
+}
