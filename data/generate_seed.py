@@ -247,7 +247,7 @@ venue = dict(
         dict(kind="heater", label="Heater 2", x=42.5, y=15),
         dict(kind="heater", label="Heater 3", x=36.5, y=27),
         dict(kind="heater", label="Heater 4", x=11.2, y=27),
-        dict(kind="heater", label="Heater 5", x=23.75, y=9),   # front rows: warm and close to the pheras
+        dict(kind="heater", label="Heater 5", x=36.35, y=15),  # near the front, clear of the speakers
         dict(kind="entrance", label="Main entrance", x=30, y=44),
         dict(kind="entrance", label="Side entrance", x=60, y=36),
         dict(kind="buffet", label="Buffet", x=2, y=24, w=3, h=14),

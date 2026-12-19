@@ -333,8 +333,8 @@
     {
       "kind": "heater",
       "label": "Heater 5",
-      "x": 23.75,
-      "y": 9
+      "x": 36.35,
+      "y": 15
     },
     {
       "kind": "entrance",

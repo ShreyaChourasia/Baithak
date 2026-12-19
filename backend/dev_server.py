@@ -5,8 +5,10 @@ Same routes the AWS API Gateway will expose. Events live in memory and in .data/
 from __future__ import annotations
 
 import json
+import os
 import secrets
 import threading
+import time
 import uuid
 from dataclasses import asdict
 from pathlib import Path
@@ -137,14 +139,24 @@ class PlanIn(BaseModel):
 def start_plan(event_id: str, body: PlanIn = PlanIn()):
     ev = load(event_id)
     run_id = uuid.uuid4().hex[:10]
-    runs[run_id] = dict(id=run_id, event_id=event_id, step="validate", status="running", error=None, plan=None)
+    runs[run_id] = dict(id=run_id, event_id=event_id, step="validate", status="running", error=None, plan=None,
+                        timings={})   # real milliseconds per workflow step, for the "How it works" view
 
     def work():
         run = runs[run_id]
+        clock = dict(step="validate", t=time.perf_counter())
+
+        def on_step(step):
+            now = time.perf_counter()
+            if step != clock["step"]:
+                run["timings"][clock["step"]] = round((now - clock["t"]) * 1000)
+                clock.update(step=step, t=now)
+            run.update(step=step)
         try:
             with lock:
-                plan = run_plan(ev, stable=body.stable, on_step=lambda s: run.update(step=s))
+                plan = run_plan(ev, stable=body.stable, on_step=on_step)
                 store(ev)
+            run["timings"][clock["step"]] = round((time.perf_counter() - clock["t"]) * 1000)
             run.update(status="done", plan=plan)
         except PlanError as e:
             run.update(status="error", error=str(e))
@@ -153,6 +165,17 @@ def start_plan(event_id: str, body: PlanIn = PlanIn()):
 
     threading.Thread(target=work, daemon=True).start()
     return runs[run_id]
+
+
+@app.get("/api/runtime")
+def runtime():
+    """Where this API really runs, so the UI never claims AWS when it's a laptop."""
+    try:
+        rule_reader.bedrock_client()
+        bedrock = True
+    except Exception:
+        bedrock = False
+    return dict(where=os.environ.get("BAITHAK_RUNTIME", "local"), bedrock=bedrock)
 
 
 @app.get("/api/runs/{run_id}")

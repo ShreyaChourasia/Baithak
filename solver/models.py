@@ -131,8 +131,8 @@ class Weights:
     side_mix: int = 0
     vip_stage: int = 5
     keep_apart: int = 5
-    washroom: int = 4       # elders, wheelchair users, parents of babies: a short walk to the washrooms
-    elder_stage: int = 3    # elders in the front rows, to see the pheras
+    washroom: int = 1       # elders, wheelchair users, parents of babies: a short walk to the washrooms
+    elder_stage: int = 0    # elders in the front rows, to see the pheras (off by default: the front rows are by the speakers)
     buffet_calm: int = 5    # elders, babies, hearing support: not by the buffet queue
 
 

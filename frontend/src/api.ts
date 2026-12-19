@@ -30,7 +30,7 @@ export type WeddingEvent = {
   id: string; token: string; name: string; guests: Guest[]; venue: Venue; rules: SavedRule[]; weights: Weights
   locks: Record<string, string>; hold_late?: boolean; plans: Plan[]; derived: Derived; steps: { id: string; label: string }[]
 }
-export type Run = { id: string; step: string; status: 'running' | 'done' | 'error'; error: string | null; plan: Plan | null }
+export type Run = { id: string; step: string; status: 'running' | 'done' | 'error'; error: string | null; plan: Plan | null; timings?: Record<string, number> }
 export type ImportIssue = { row: number; name?: string; message: string }
 export type ImportResult = { event: WeddingEvent | null; guests: Guest[]; errors: ImportIssue[]; warnings: ImportIssue[] }
 
@@ -68,6 +68,7 @@ export const api = {
   deleteRule: (id: string, rid: string) => call<SavedRule[]>(`/events/${id}/rules/${rid}`, { method: 'DELETE' }),
   rsvp: (id: string, guest_ids: string[], rsvp: string) => call<{ changed: number; guests: Guest[] }>(`/events/${id}/rsvp`, json('POST', { guest_ids, rsvp })),
   holdLate: (id: string, on: boolean) => call<{ on: boolean }>(`/events/${id}/hold-late`, json('PUT', { on })),
+  runtime: () => call<{ where: 'local' | 'aws'; bedrock: boolean }>(`/runtime`),
   search: (id: string, q: string) => call<{ id: string; name: string; detail: string; table: string | null }[]>(`/events/${id}/search?q=${encodeURIComponent(q)}`),
   why: (id: string, gid: string) => call<{ line: string | null }>(`/events/${id}/why/${gid}`),
   plan: (id: string, stable = false) => call<Run>(`/events/${id}/plan`, json('POST', { stable })),

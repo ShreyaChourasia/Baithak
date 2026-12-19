@@ -7,6 +7,7 @@ import { BrideGroom } from './components/BrideGroom'
 import VenueMap, { FeatureIcon, SymbolMark, type Lens } from './VenueMap'
 import { NEED_FILL } from './lib/needs'
 import Toran from './components/Toran'
+import HowItWorks from './HowItWorks'
 import Why from './Why'
 import { familyLine } from './lib/names'
 import { judge, targetFor, type ScoreKey } from './lib/scores'
@@ -23,6 +24,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   const [venueNotice, setVenueNotice] = useState<string | null>(null)
   const [why, setWhy] = useState<string | null>(null)
   const [lens, setLens] = useState<Lens>('warmth')
+  const [how, setHow] = useState(false)
   const [focusRule, setFocusRule] = useState<string | null>(null)
   const [rsvpOpen, setRsvpOpen] = useState(false)
   const [diff, setDiff] = useState<{ label: string | null } | null>(null)
@@ -119,6 +121,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           <span className="muted small">{guestLine(ev)}</span>
         </div>
         <div className="topbar-actions">
+          <button className="btn btn-quiet" onClick={() => setHow(true)}>How it works</button>
           <button className="btn" onClick={() => setRsvpOpen(true)} disabled={planning || editing || !plan}
                   title={plan ? undefined : 'Plan seating first'}>RSVP change</button>
           <button className={`btn${editing ? ' btn-primary' : ''}`} aria-pressed={editing}
@@ -210,6 +213,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           </footer>
         </aside>
       </main>
+      <HowItWorks ev={ev} run={run} open={how} onClose={() => setHow(false)} />
       {rsvpOpen && <RsvpDialog guests={ev.guests} onApply={applyRsvp} onClose={() => setRsvpOpen(false)} />}
     </div>
   )

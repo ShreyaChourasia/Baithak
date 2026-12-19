@@ -104,3 +104,15 @@ def test_held_seats_sit_together_by_the_main_entrance_and_stay_empty():
             g["rsvp"] = "yes"
     again = workflow.run_plan(event, stable=True)
     assert len(again["diff"]["added"]) == 5 and len(again["diff"]["moved"]) <= 2
+
+
+def test_runtime_is_honest_and_runs_report_step_timings():
+    assert client.get("/api/runtime").json()["where"] == "local"
+    ev = client.post("/api/events/demo").json()
+    dev_server.events[ev["id"]]["time_limit"] = 2
+    run = client.post(f"/api/events/{ev['id']}/plan", json={}).json()
+    while run["status"] == "running":
+        time.sleep(0.2)
+        run = client.get(f"/api/runs/{run['id']}").json()
+    assert set(run["timings"]) == {"validate", "read_rules", "solve", "explain", "save"}
+    assert run["timings"]["solve"] >= 1000          # the solver really ran
