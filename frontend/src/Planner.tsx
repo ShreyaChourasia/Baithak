@@ -18,6 +18,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   const [rsvpOpen, setRsvpOpen] = useState(false)
   const [diff, setDiff] = useState<{ label: string | null } | null>(null)
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
+  const [tab, setTab] = useState<'rules' | 'goals'>('rules')
   const rsvpLabel = useRef<string | null>(null)
 
   useEffect(() => { api.event(eventId).then(setEv).catch(e => setLoadError(e.message)) }, [eventId])
@@ -90,7 +91,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   return (
     <div className="planner">
       <header className="topbar">
-        <button className="brand-btn" onClick={onExit} aria-label="Baithak, back to start">Baithak</button>
+        <button className="brand brand-btn" onClick={onExit} aria-label="Baithak, back to start">Baithak <span className="brand-hi" lang="hi">बैठक</span></button>
         <div className="topbar-title">
           <h2>{ev.name}</h2>
           <span className="muted small">{guestLine(ev)}</span>
@@ -104,6 +105,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           </button>
         </div>
       </header>
+      <div className="toran" aria-hidden="true" />
 
       <main className="workspace">
         <section className="map-wrap" aria-label="Venue map">
@@ -124,13 +126,24 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
               ? <TableDetail id={selected} ev={ev} plan={plan} guests={guests} derived={ev.derived} onClose={() => setSelected(null)}
                              onWhy={(id, anchor) => setWhy({ id, anchor })} />
               : <>
-                  <Rules ev={ev} plan={plan} onRules={rules => {
-                    setEv({ ...ev, rules })
-                    if (plan) setStale('Rules changed. Plan again to apply them.')
-                  }} />
+                  {plan ? <PlanSummary plan={plan} ev={ev} /> : <FirstRun ev={ev} />}
                   <SeatCheck ev={ev} />
-                  <Goals ev={ev} onChange={w => { setEv({ ...ev, weights: w }); if (plan) setStale('Goals changed. Plan again to apply them.') }} />
-                  {plan && <PlanSummary plan={plan} ev={ev} />}
+                  <div className="tabs" role="tablist" aria-label="Plan settings">
+                    <button role="tab" id="tab-rules" aria-controls="tp-rules" aria-selected={tab === 'rules'} onClick={() => setTab('rules')}>
+                      Family rules{ev.rules.length > 0 && <span className="tab-count">{ev.rules.length}</span>}
+                    </button>
+                    <button role="tab" id="tab-goals" aria-controls="tp-goals" aria-selected={tab === 'goals'} onClick={() => setTab('goals')}>
+                      What matters most
+                    </button>
+                  </div>
+                  <div role="tabpanel" id={`tp-${tab}`} aria-labelledby={`tab-${tab}`} className="tabpanel">
+                    {tab === 'rules'
+                      ? <Rules ev={ev} plan={plan} onRules={rules => {
+                          setEv({ ...ev, rules })
+                          if (plan) setStale('Rules changed. Plan again to apply them.')
+                        }} />
+                      : <Goals ev={ev} onChange={w => { setEv({ ...ev, weights: w }); if (plan) setStale('Goals changed. Plan again to apply them.') }} />}
+                  </div>
                 </>}
           </div>
           <footer className="panel-foot">
@@ -246,14 +259,32 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
     ['Friends sitting with a friend', `${s.groups}%`],
     ['Tables mixing both sides', `${s.side_mix}%`],
   ]
+  const [kept, total] = plan.rules_satisfied
   return (
-    <section className="block">
-      <h3>Plan {plan.version}</h3>
-      <p className="big-line"><strong>{seated}</strong> guests seated{free ? `, ${free} tables free` : ''}</p>
-      <p className="small muted">{plan.rules_satisfied[1] > 0 && `Rules kept ${plan.rules_satisfied[0]}/${plan.rules_satisfied[1]} · `}Found in {(plan.solve_ms / 1000).toFixed(1)} s</p>
-      <dl className="scores">
-        {rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+    <section className="result" aria-label={`Plan ${plan.version}`}>
+      <div className="result-head">
+        <p className="result-big"><strong>{seated}</strong> guests seated</p>
+        {total > 0 && <span className={`pill ${kept === total ? 'pill-ok' : 'pill-bad'}`}>{kept}/{total} rules kept</span>}
+      </div>
+      <p className="small muted">Plan {plan.version}{free ? ` · ${free} tables free` : ''} · found in {(plan.solve_ms / 1000).toFixed(1)} s</p>
+      <dl className="meters">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd><span className="meter" aria-hidden="true"><i style={{ width: v }} /></span>{v}</dd>
+          </div>
+        ))}
       </dl>
+    </section>
+  )
+}
+
+function FirstRun({ ev }: { ev: WeddingEvent }) {
+  const coming = ev.guests.filter(g => g.rsvp === 'yes').length
+  return (
+    <section className="result result-empty">
+      <p className="result-big"><strong>{coming}</strong> guests to seat</p>
+      <p className="small muted">Add the family's rules below, or plan straight away. Every guest gets a reason for their seat.</p>
     </section>
   )
 }

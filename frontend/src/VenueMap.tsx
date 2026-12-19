@@ -4,7 +4,7 @@ import type { Derived, Feature, Guest, Plan, Table, Venue } from './api'
 
 const SEAT_R = 1.55   // metres from table centre to seat
 const TABLE_R = 1.0
-const DOT_R = 0.34
+const DOT_R = 0.38
 
 type Props = {
   venue: Venue
@@ -52,12 +52,15 @@ function heatImages(heat: Derived['heat']) {
     ctx.filter = 'none'
     return { big, ctx }
   }
-  const warm = layer(v => 0.7 * Math.pow(clamp((v - 4.2) / 5.8), 1.25), [242, 163, 58])
-  const cold = layer(v => clamp((2.7 - v) / 2.0), [255, 255, 255])
-  // Keep the hatch only where it is cold, fading with how cold it is
+  const warm = layer(v => 0.62 * Math.pow(clamp((v - 4.2) / 5.8), 1.1), [244, 170, 70])
+  const cold = layer(v => clamp((2.9 - v) / 1.6), [255, 255, 255])
+  // A faint cool tint plus a hatch, only where it is cold, fading with how cold it is
   cold.ctx.globalCompositeOperation = 'source-in'
-  cold.ctx.strokeStyle = 'rgba(245, 238, 226, 0.4)'
-  cold.ctx.lineWidth = 1.2
+  cold.ctx.fillStyle = 'rgba(79, 115, 145, 0.2)'
+  cold.ctx.fillRect(0, 0, cold.big.width, cold.big.height)
+  cold.ctx.globalCompositeOperation = 'source-atop'
+  cold.ctx.strokeStyle = 'rgba(79, 115, 145, 0.75)'
+  cold.ctx.lineWidth = 1.5
   cold.ctx.beginPath()
   for (let k = -cold.big.height; k < cold.big.width; k += 8) {
     cold.ctx.moveTo(k, cold.big.height)
@@ -139,7 +142,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
   const tablesById = useMemo(() => Object.fromEntries(v.tables.map(t => [t.id, t])), [v.tables])
   const showDots = plan?.status === 'ok' && guests && !editing
   const span = (g: Guest) => g.party_size + (g.tags.includes('wheelchair') ? 1 : 0)
-  const dots: { key: string; x: number; y: number; g: Guest; ghost: boolean }[] = []
+  const dots: { key: string; x: number; y: number; g: Guest; ghost: boolean; tid: string }[] = []
   const taken = new Set<string>()
   if (showDots) {
     for (const [gid, [tid, idx]] of Object.entries(plan!.seats)) {
@@ -147,11 +150,18 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
       if (!t || !g) continue
       for (let k = 0; k < span(g); k++) {   // a wheelchair or a "+1" fills the next seat too
         const [x, y] = seatXY(t, idx + k)
-        dots.push({ key: k ? `${gid}+${k}` : gid, x, y, g, ghost: k > 0 })
+        dots.push({ key: k ? `${gid}+${k}` : gid, x, y, g, ghost: k > 0, tid })
         taken.add(`${tid}:${idx + k}`)
       }
     }
   }
+
+  const family = selectedGuest && guests?.[selectedGuest]?.household
+  const focused = (d: { g: Guest; tid: string }) =>
+    highlight?.size ? highlight.has(d.g.id)
+      : family ? d.g.household === family
+      : selectedTable ? d.tid === selectedTable : true
+  const focusTables = !!selectedTable && !editing
 
   // The 6 PM moment: after a re-plan, only moved guests glide (lead), then newcomers appear (support).
   // Everyone else stays perfectly still. Reduced motion: instant swap, the highlight ring does the telling.
@@ -232,7 +242,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
           const selected = selectedTable === t.id || (sel?.kind === 'table' && sel.i === i)
           const label = `Table ${t.label}. ${s ? `Warmth ${Math.round(s.warmth)} of 10.` : ''}${s?.accessible ? ' On the ramp path.' : ''}${plan ? ` ${n} guests.` : ''}`
           return (
-            <g key={t.id} className={`table${selected ? ' is-selected' : ''}`}
+            <g key={t.id} className={`table${selected ? ' is-selected' : ''}${focusTables && !selected ? ' table-dim' : ''}`}
                tabIndex={editing ? -1 : 0} role="button" aria-label={label} aria-pressed={selected}
                onPointerDown={e => startDrag(e, { kind: 'table', i }, [t.x, t.y])}
                onClick={e => { e.stopPropagation(); if (!editing) onSelectTable?.(selectedTable === t.id ? null : t.id) }}
@@ -254,7 +264,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
         <g ref={dotLayer} className="dots">
           {dots.map(d => (
             <circle key={d.key} data-key={d.key} cx={d.x} cy={d.y} r={DOT_R}
-                    className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}`}
+                    className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}${focused(d) ? '' : ' dot-dim'}`}
                     onClick={e => { e.stopPropagation(); onSelectGuest?.(d.g.id, (e.target as Element).getBoundingClientRect()) }}>
               {!d.ghost && <title>{d.g.name}{d.g.relation ? `, ${d.g.relation}` : ''}</title>}
             </circle>

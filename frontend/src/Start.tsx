@@ -31,9 +31,11 @@ export default function Start({ onOpen }: { onOpen: (id: string) => void }) {
       <div className="start-map" aria-hidden="true">
         {backdrop && <VenueMap venue={backdrop.venue} derived={backdrop.derived} dim />}
       </div>
-      <p className="brand start-brand">Baithak</p>
+      <div className="toran start-toran" aria-hidden="true" />
+      <p className="brand start-brand">Baithak <span className="brand-hi" lang="hi">बैठक</span></p>
       <section className="start-copy">
-        <h1>Seat everyone warm.</h1>
+        <h1>Seat everyone <em>warm.</em></h1>
+        <p className="start-hi" lang="hi">हर मेहमान की गरम, सही जगह।</p>
         <p className="lede">
           Turn your guest list and family rules into a seating plan for a winter wedding. Elders and babies by
           the heaters, feuding uncles apart, wheelchairs on the ramp, and a new plan in seconds when someone

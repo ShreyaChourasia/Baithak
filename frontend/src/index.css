@@ -4,64 +4,88 @@
 @import "@fontsource/tiro-devanagari-hindi/400.css";
 
 :root {
-  --night: #16141a;
-  --night-2: #211e25;      /* side panels: night lifted */
-  --night-3: #2b2730;      /* inputs, hover */
-  --line: #3a3540;
-  --ivory: #f5eee2;
-  --ivory-2: #c9c1b4;      /* secondary text on night: 9.6:1 */
-  --ivory-3: #9a9286;      /* tertiary, still 5.6:1 on night */
+  /* Light and festive: warm paper, deep warm ink, marigold and rani from a wedding mandap */
+  --bg: #fbf6ec;           /* page: warm paper */
+  --paper: #fffdf8;        /* the tent floor on the map */
+  --surface: #fffdf8;      /* panels, cards */
+  --surface-2: #f4ecdf;    /* inputs, hover, quiet fills */
+  --line: #e6dccb;
+  --line-2: #d6c8b2;
+  --ink: #2a1e1a;          /* 15:1 on --bg */
+  --ink-2: #5e4f45;        /* 7.6:1 */
+  --ink-3: #7f6e60;        /* 4.8:1 */
   --marigold: #f2a33a;
-  --marigold-ink: #1d1407; /* text on marigold */
-  --rani: #e5508a;
-  --peacock: #2fa89a;
-  --maroon: #6b1e2a;
-  --maroon-line: #8f3141;
+  --marigold-hover: #f5b152;
+  --marigold-ink: #9a5200; /* marigold as text: 5.9:1 */
+  --marigold-soft: #fdf0d9;
+  --on-marigold: #2a1e1a;
+  --rani: #d6336c;
+  --rani-ink: #b0245a;
+  --rani-soft: #fbe6ee;
+  --peacock: #12897b;
+  --peacock-ink: #0b6e62;
+  --peacock-soft: #e1f2ef;
+  --cold: #4f7391;         /* draughty zones: a cool slate, the only blue */
+  --danger: #a8243a;
+  --danger-bg: #fcedef;
+  --danger-line: #eab1ba;
+  --maroon: var(--danger-bg);
+  --maroon-line: var(--danger-line);
+  --shadow: 0 1px 2px rgb(60 35 15 / 0.06), 0 8px 24px -12px rgb(60 35 15 / 0.16);
 
   --display: "Tiro Devanagari Hindi", Georgia, serif;
   --ui: "Mukta", system-ui, sans-serif;
   --r: 10px;
+  --r-lg: 16px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
-  color-scheme: dark;
+  color-scheme: light;
   font: 400 15px/1.5 var(--ui);
-  color: var(--ivory);
-  background: var(--night);
+  color: var(--ink);
+  background: var(--bg);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
-::selection { background: var(--marigold); color: var(--marigold-ink); }
+::selection { background: var(--marigold); color: var(--on-marigold); }
 :focus-visible { outline: 2px solid var(--marigold); outline-offset: 2px; border-radius: 4px; }
 * { scrollbar-color: var(--line) transparent; scrollbar-width: thin; }
 
 h1, h2, h3, p { margin: 0; }
 h1 { font: 400 3.4rem/1.05 var(--display); letter-spacing: -0.01em; text-wrap: balance; }
 h2 { font: 600 1.067rem/1.3 var(--ui); }
-h3 { font: 600 0.933rem/1.3 var(--ui); color: var(--ivory-2); }
+h3 { font: 600 0.933rem/1.3 var(--ui); color: var(--ink-2); }
 
 button, input, select { font: inherit; color: inherit; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 40px; padding: 0 16px; border-radius: var(--r);
-  border: 1px solid var(--line); background: var(--night-3); cursor: pointer;
+  border: 1px solid var(--line-2); background: var(--surface); cursor: pointer;
   font-weight: 500; transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 120ms var(--ease-out);
 }
-.btn:hover { border-color: var(--ivory-3); }
+.btn:hover { border-color: var(--ink-3); background: var(--surface-2); }
 .btn:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
-.btn-primary { background: var(--marigold); border-color: var(--marigold); color: var(--marigold-ink); font-weight: 600; }
-.btn-primary:hover { background: #f6b354; border-color: #f6b354; }
-.btn-quiet { background: transparent; border-color: transparent; color: var(--ivory-2); }
-.btn-quiet:hover { color: var(--ivory); border-color: var(--line); }
+.btn-primary { background: var(--marigold); border-color: var(--marigold); color: var(--on-marigold); font-weight: 600; box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 4px 14px -6px rgb(214 120 10 / 0.55); }
+.btn-primary:hover { background: var(--marigold-hover); border-color: var(--marigold-hover); }
+.btn-quiet { background: transparent; border-color: transparent; color: var(--ink-2); }
+.btn-quiet:hover { color: var(--ink); border-color: transparent; background: var(--surface-2); }
 .btn-lg { min-height: 48px; padding: 0 22px; font-size: 1.067rem; }
 
-.muted { color: var(--ivory-2); }
-.faint { color: var(--ivory-3); }
+.muted { color: var(--ink-2); }
+.faint { color: var(--ink-3); }
 .small { font-size: 0.867rem; }
+
+/* Toran: a strip of marigold and rani blossoms, the one festive ornament, used at the top edge only */
+.toran { height: 10px; background:
+  radial-gradient(circle at 7px 3px, var(--marigold) 3.2px, transparent 3.6px) 0 0 / 28px 10px repeat-x,
+  radial-gradient(circle at 21px 4px, var(--rani) 2.6px, transparent 3px) 0 0 / 28px 10px repeat-x,
+  linear-gradient(var(--peacock), var(--peacock)) 0 1px / 100% 1.5px no-repeat; }
+.brand { font: 400 1.25rem/1 var(--display); color: var(--ink); display: inline-flex; align-items: baseline; gap: 8px; }
+.brand-hi { color: var(--marigold-ink); font-size: 1.05em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }

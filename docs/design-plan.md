@@ -2,7 +2,7 @@
 
 Following `premium-web-design`: plan → build (Impeccable, Operate mode) → anti-slop review → phone + reduced-motion checks.
 
-**Visual thesis:** a tent at night, seen from above. The map is dark like a lawn after sunset; heaters throw pools of lamp light; guests are small points of colour inside that light. Warmth is the only thing that glows. Everything else is quiet.
+**Visual thesis (revised 19 Dec, owner's call: light and festive):** a printed floor plan on warm paper, the way a wedding planner would pin it up. Heaters throw soft saffron pools; draughty corners are a cool slate tint; guests are small rani and peacock points. One festive ornament only: a toran strip of marigold and rani blossoms along the top edge. The earlier night-tent look was dropped as too dark and heavy on video.
 
 **Mode:** the planner is **Operate** (a tool: restraint, density, 150–250 ms motion, familiar controls). The start screen and seat finder get a little more character but stay task-first. No landing-page sections, no testimonials, no card grids.
 
@@ -17,18 +17,20 @@ Note: the UI UX Pro Max search suggested a pink "romantic wedding" system with a
 
 Self-hosted through `@fontsource` (no runtime Google call; works on venue Wi-Fi). Fixed rem scale, ratio 1.2, base 15 px in the planner, 17 px on the phone finder.
 
-## Colours (6)
+## Colours
 
 | Token | Hex | Role |
 |---|---|---|
-| `night` | `#16141A` | Map ground and app background (warm charcoal, not blue-black) |
-| `ivory` | `#F5EEE2` | Text on night, paper surfaces (print cards, finder in light mode) |
-| `marigold` | `#F2A33A` | Warmth and heater glow; the one primary button ("Plan seating"); focus ring |
-| `rani` | `#E5508A` | Bride's side dots |
-| `peacock` | `#2FA89A` | Groom's side dots; success ticks |
-| `maroon` | `#6B1E2A` | Conflict card surface, "keep apart" lines, selected-table ring on paper |
+| `bg` | `#FBF6EC` | Page: warm paper |
+| `paper` / `surface` | `#FFFDF8` | Tent floor, panels, cards |
+| `ink` / `ink-2` / `ink-3` | `#2A1E1A` / `#5E4F45` / `#7F6E60` | Text: 15:1, 7.6:1, 4.8:1 on `bg` |
+| `marigold` | `#F2A33A` | Warmth, heater glow, the one primary button, focus ring; `#9A5200` when used as text |
+| `rani` | `#D6336C` | Bride's side dots |
+| `peacock` | `#12897B` | Groom's side dots, ramp path, "Kept" |
+| `cold` | `#4F7391` | Draughty zones (tint + hatch) and entrances: the only blue |
+| `danger` | `#A8243A` on `#FCEDEF` | Conflict card and errors |
 
-Neutral second layer for side panels: night lifted 6% (`#211E25`). Cold zones are not a colour: a faint ivory frost hatch (6% opacity) near entrances, so "cold" = absence of glow. Errors use maroon surface + ivory text (contrast 9:1). All text pairs ≥ 4.5:1; dot colours ≥ 3:1 against night.
+Focus on the map: when a table, a guest or a re-plan change is selected, everything else steps back to 16–40% opacity so the story is visible at a glance (and on video).
 
 ## Screens
 
