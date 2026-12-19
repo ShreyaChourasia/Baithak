@@ -63,3 +63,18 @@ Everything else animates only for state (popover in 160 ms, panel changes 200 ms
 
 - Anti-slop gates (`library/no-ai-design-slop/GUIDE.md`), Impeccable `audit.md` + `polish.md`
 - 1440 px and 390 px widths, keyboard path through Plan + Why here + RSVP, `prefers-reduced-motion`, Hindi names render without clipping
+
+
+## Motion (revised 19 Dec, from UI_UPGRADE_PROMPT.md)
+
+Library split: Motion (`motion/react`) for panel UI, GSAP for the SVG map only. Map motion runs on `transform`/`opacity`; ambient loops pause when the tab is hidden; reduced motion turns every move into an instant change with highlight rings and stops all loops (checked: 0 infinite animations running).
+
+| Moment | What moves | Timing |
+|---|---|---|
+| Re-plan (signature) | moved guests glide on an arc, 30 ms apart, with a fading trail; new guests walk in from the main entrance; others step back to 35%; diff chip springs in; couple hops with petals | measured 1.3 s, ~54 fps with 393 guests (headless Chrome) |
+| First plan | tables pop in from the stage outwards; guests stream in from the main entrance family by family | measured 1.9 s, ~55 fps |
+| Planning | Plan button shows the real workflow step and a bar of all steps | per step |
+| Numbers | count-up, spring-filled goal bars, story lines one after another | ~1 s |
+| Ambient | toran sway, fairy-light twinkle, heater glow, wind at entrances, snow outside the tent, couple idle | 3–6 s cycles |
+
+The stage is a mandap with the couple (`components/BrideGroom.tsx`, artwork unchanged). Table rings show warmth, amber to slate; special guests carry a mark on their dot; hovering a table shows its card; hovering a guest draws threads to their family and a dashed "kept N tables apart" line for keep-apart rules. Phone: the panel is a bottom sheet over the map.
