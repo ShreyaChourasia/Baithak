@@ -534,3 +534,11 @@ button.diff-num:hover { color: var(--marigold-ink); }
 .rule-list li, .rule-list li:has(.kept), .rule-list li:has(.broken) { border-left: 1px solid var(--line); }
 .rule-list li:has(.broken) { border-color: var(--danger-line); background: #fffafa; }
 .tab-count { animation: pop 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Details live in the panel now, never over the map */
+.why { position: static; width: auto; max-width: none; box-shadow: none; display: grid; gap: 10px; }
+.why-table { justify-self: start; border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 4px 12px; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; }
+.why-table:hover { border-color: var(--line-2); }
+.td-fams { margin: 4px 0 8px; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 0.95rem; }
+.td-fams li { padding: 6px 10px; border-radius: 10px; background: var(--surface-2); }
+.why.block { padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }

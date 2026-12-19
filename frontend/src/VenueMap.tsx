@@ -14,7 +14,7 @@ type Props = {
   prevPlan?: Plan | null           // the plan before a re-plan: where moved guests glide from
   highlight?: Set<string>
   selectedGuest?: string | null
-  onSelectGuest?: (id: string, anchor: DOMRect) => void
+  onSelectGuest?: (id: string) => void
   guests?: Record<string, Guest>
   editing?: boolean
   dim?: boolean
@@ -199,16 +199,8 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
     if (!pointers.current.size) pan.current = null
   }
 
-  // Hover: a table shows its card once the pointer settles; a guest lights up their family
-  const [hoverT, setHoverT] = useState<string | null>(null)
+  // Hover: a guest lights up their family (details live in the side panel, never over the map)
   const [hoverG, setHoverG] = useState<string | null>(null)
-  const hoverTimer = useRef(0)
-  const enterTable = (e: React.PointerEvent, id: string) => {
-    if (editing || e.pointerType !== 'mouse') return
-    clearTimeout(hoverTimer.current)
-    hoverTimer.current = window.setTimeout(() => setHoverT(id), 160)
-  }
-  const leaveTable = () => { clearTimeout(hoverTimer.current); setHoverT(null) }
 
   const toSvg = (e: React.PointerEvent) => {
     const pt = svg.current!.createSVGPoint()
@@ -438,7 +430,6 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
             <g key={t.id} style={{ '--i': popRank[t.id] ?? i } as React.CSSProperties} className={`table${selected ? ' is-selected' : ''}${focusTables && !selected ? ' table-dim' : ''}`}
                tabIndex={editing ? -1 : 0} role="button" aria-label={label} aria-pressed={selected}
                onPointerDown={e => startDrag(e, { kind: 'table', i }, [t.x, t.y])}
-               onPointerEnter={e => enterTable(e, t.id)} onPointerLeave={leaveTable}
                onClick={e => { e.stopPropagation(); if (!editing) onSelectTable?.(selectedTable === t.id ? null : t.id) }}
                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectTable?.(t.id) } }}>
               <circle cx={t.x} cy={t.y} r={SEAT_R + 0.75} className="table-hit" />
@@ -463,7 +454,7 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
                     style={!d.ghost && symbolOf(d.g) ? { fill: `url(#dp-${d.g.side || 'none'}-${symbolOf(d.g)})` } : undefined}
                     onPointerEnter={e => { if (e.pointerType === 'mouse') setHoverG(d.g.id) }} onPointerLeave={() => setHoverG(null)}
                     className={`dot side-${d.g.side || 'none'}${d.ghost ? ' dot-ghost' : ''}${highlight?.has(d.g.id) ? ' dot-hl' : ''}${selectedGuest === d.g.id ? ' dot-sel' : ''}${focused(d) ? '' : ' dot-dim'}`}
-                    onClick={e => { e.stopPropagation(); onSelectGuest?.(d.g.id, (e.target as Element).getBoundingClientRect()) }}>
+                    onClick={e => { e.stopPropagation(); onSelectGuest?.(d.g.id) }}>
               {!d.ghost && <title>{d.g.name}{d.g.relation ? `, ${d.g.relation}` : ''}</title>}
             </circle>
           ))}
@@ -476,10 +467,6 @@ export default function VenueMap({ venue, derived, plan, prevPlan, highlight, se
           <button className="btn" aria-label="Zoom out" onClick={() => zoomAt(1 / 0.7, vb.x + vb.w / 2, vb.y + vb.h / 2)} disabled={!view}>−</button>
           <button className="btn" onClick={() => setView(null)} disabled={!view}>Fit to screen</button>
         </div>
-      )}
-      {hoverT && !editing && tablesById[hoverT] && (
-        <TableCard t={tablesById[hoverT]} s={derived.tables[hoverT]} plan={plan} guests={guests} at={toPx(tablesById[hoverT].x, tablesById[hoverT].y)}
-                   r={(SEAT_R + 0.8) * k} boxW={box.w} />
       )}
     </div>
   )
@@ -515,36 +502,6 @@ function Threads({ focus, dots, guests, rules, adj }: {
   )
 }
 
-/** Hover card for a table: warmth, families, and why they are here, from the plan's own reasons. */
-function TableCard({ t, s, plan, guests, at, r, boxW }: {
-  t: Table; s: Derived['tables'][string] | undefined; plan?: Plan | null; guests?: Record<string, Guest>
-  at: number[]; r: number; boxW: number
-}) {
-  const ids = plan?.status === 'ok' ? plan.tables[t.id] ?? [] : []
-  const fams = new Map<string, string[]>()
-  for (const id of ids) { const g = guests?.[id]; if (g) fams.set(g.household, [...(fams.get(g.household) ?? []), g.name.split(' ')[0]]) }
-  const count = (code: string) => ids.filter(id => plan!.reasons[id]?.some(x => x.code === code)).length
-  const why = plan?.status === 'ok' ? [
-    count('WARM_PRIORITY') && `${count('WARM_PRIORITY')} seated here for warmth`,
-    count('ON_RAMP') && `${count('ON_RAMP')} on the ramp path`,
-    count('RULE') && `${count('RULE')} placed by your rules`,
-  ].filter(Boolean) as string[] : []
-  const facts = s ? [s.warm ? 'near a heater' : s.cold ? 'draughty' : '', s.accessible ? 'on the ramp path' : '', s.noise > 5 ? 'close to a speaker' : ''].filter(Boolean) : []
-  const right = at[0] + r + 300 < boxW
-  return (
-    <div className="table-card" style={{ left: right ? at[0] + r : at[0] - r, top: at[1], translate: right ? '0 -50%' : '-100% -50%' }} role="tooltip">
-      <p className="tc-head"><strong>Table {t.label}</strong>{s && <span>warmth {Math.round(s.warmth)}/10</span>}</p>
-      {facts.length > 0 && <p className="small muted">{facts.join(' · ')}</p>}
-      {fams.size > 0 && (
-        <ul className="tc-fams">
-          {[...fams].map(([h, names]) => <li key={h}><span>{h.replace(/ family$/, '')}</span> <span className="faint">{names.join(', ')}</span></li>)}
-        </ul>
-      )}
-      {why.length > 0 ? <p className="small tc-why">{why.join(' · ')}</p> : ids.length > 0 && <p className="small faint">Seated with their families</p>}
-      {!ids.length && <p className="small faint">{plan ? 'Nobody here in this plan.' : 'Plan seating to fill it.'}</p>}
-    </div>
-  )
-}
 
 /** Light snow outside the tent: it falls behind the SVG, so the tent floor hides it inside. */
 function Snow() {

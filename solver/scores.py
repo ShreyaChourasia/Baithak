@@ -109,3 +109,55 @@ def rule_zones(venue: Venue, sc: dict[str, TableScore] | None = None) -> dict[st
         "near_stage": {t for t in T if sc[t].stage_view >= stage},
         "accessible": {t for t in T if sc[t].accessible},
     }
+
+
+RAMP_CLEARANCE = 1.5   # metres kept free on each side of the ramp path
+_OBSTACLES = ("heater", "speaker", "buffet")
+
+
+def _ramp_samples(venue: Venue, step: float = 0.25) -> list[tuple[float, float]]:
+    pts = []
+    for f in venue.of("ramp"):
+        for (ax, ay), (bx, by) in zip(f.points or [], (f.points or [])[1:]):
+            n = max(1, int(math.hypot(bx - ax, by - ay) / step))
+            pts += [(ax + (bx - ax) * i / n, ay + (by - ay) * i / n) for i in range(n + 1)]
+    return pts
+
+
+def ramp_gap(venue: Venue, f: Feature) -> float:
+    """How far a feature is from the ramp path (inf if there's no ramp)."""
+    samples = _ramp_samples(venue)
+    if f.w or f.h:
+        return min((_dist_to_rect(x, y, f) for x, y in samples), default=math.inf)
+    return min((math.hypot(f.x - x, f.y - y) for x, y in samples), default=math.inf)
+
+
+def ramp_blockers(venue: Venue) -> list[Feature]:
+    return [f for f in venue.features if f.kind in _OBSTACLES and ramp_gap(venue, f) < RAMP_CLEARANCE]
+
+
+def clear_ramp(venue: Venue) -> list[str]:
+    """Push every heater, speaker or buffet off the ramp path (in place). Returns the labels it moved."""
+    moved = []
+    for f in ramp_blockers(venue):
+        cx, cy = f.x + f.w / 2, f.y + f.h / 2
+        (nx, ny) = min(_ramp_samples(venue), key=lambda p: math.hypot(cx - p[0], cy - p[1]))
+        dx, dy = cx - nx, cy - ny
+        if math.hypot(dx, dy) < 1e-6:              # dead on the ramp: step sideways to it
+            dx, dy = 1.0, 0.0
+        L = math.hypot(dx, dy)
+        x0, y0 = f.x, f.y
+        for k in range(1, 80):                     # nearest clear spot first, either side
+            for sign in (1, -1):
+                f.x = round((x0 + sign * dx / L * k * 0.5) * 2) / 2
+                f.y = round((y0 + sign * dy / L * k * 0.5) * 2) / 2
+                inside = 0 <= f.x <= venue.width - f.w and 0 <= f.y <= venue.height - f.h
+                if inside and ramp_gap(venue, f) >= RAMP_CLEARANCE:
+                    break
+            else:
+                continue
+            moved.append(f.label or f.kind)
+            break
+        else:
+            f.x, f.y = x0, y0
+    return moved

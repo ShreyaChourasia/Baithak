@@ -61,3 +61,14 @@ def test_plan_story_is_counted_from_the_seating():
     assert f"All {len(wheel)} wheelchair guests are on the ramp path" in workflow.story(event, seated)
     seated[wheel[0]["id"]] = cold
     assert f"{len(wheel) - 1} of {len(wheel)} wheelchair guests are on the ramp path" in workflow.story(event, seated)
+
+
+def test_venue_save_pushes_features_off_the_ramp():
+    ev = client.post("/api/events/demo").json()
+    venue = ev["venue"]
+    heater = next(f for f in venue["features"] if f["kind"] == "heater")
+    heater["x"], heater["y"] = 30, 20                       # dropped right on the ramp
+    out = client.put(f"/api/events/{ev['id']}/venue", json={"venue": venue}).json()
+    assert "Keep the ramp clear" in out["notice"] and heater["label"] in out["notice"]
+    moved = next(f for f in out["venue"]["features"] if f["label"] == heater["label"])
+    assert abs(moved["x"] - 30) >= 1.5

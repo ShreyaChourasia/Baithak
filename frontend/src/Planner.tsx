@@ -7,6 +7,7 @@ import { BrideGroom } from './components/BrideGroom'
 import VenueMap, { SymbolMark } from './VenueMap'
 import Toran from './components/Toran'
 import Why from './Why'
+import { familyLine } from './lib/names'
 import './planner.css'
 
 export default function Planner({ eventId, onExit }: { eventId: string; onExit: () => void }) {
@@ -17,7 +18,8 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
   const [selected, setSelected] = useState<string | null>(null)
   const [stale, setStale] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const [why, setWhy] = useState<{ id: string; anchor: DOMRect } | null>(null)
+  const [venueNotice, setVenueNotice] = useState<string | null>(null)
+  const [why, setWhy] = useState<string | null>(null)
   const [rsvpOpen, setRsvpOpen] = useState(false)
   const [diff, setDiff] = useState<{ label: string | null } | null>(null)
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
@@ -88,6 +90,7 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
     try {
       const r = await api.putVenue(ev.id, venue)
       setEv(cur => cur && { ...cur, venue: r.venue, derived: r.derived })
+      setVenueNotice(r.notice ?? null)
       if (plan) setStale('The venue changed. Plan again to use it.')
     } catch (e) { setSaveError((e as Error).message) }
   }
@@ -115,13 +118,14 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
       <main className="workspace">
         <section className="map-wrap" aria-label="Venue map">
           <VenueMap venue={ev.venue} derived={ev.derived} plan={plan} prevPlan={prevPlan} guests={guests} editing={editing} rules={ev.rules}
-                    highlight={highlight} selectedGuest={why?.id} onSelectGuest={(id, anchor) => setWhy({ id, anchor })}
-                    selectedTable={selected} onSelectTable={setSelected} onVenueChange={changeVenue} />
+                    highlight={highlight} selectedGuest={why ?? undefined} onSelectGuest={id => { setWhy(id); setSheet(true) }}
+                    selectedTable={selected} onSelectTable={id => { setSelected(id); setWhy(null); if (id) setSheet(true) }} onVenueChange={changeVenue} />
           {diff && plan?.diff && plan.kind === 'replan' && (
             <DiffStrip plan={plan} label={diff.label} onHighlight={ids => setHighlight(new Set(ids))}
                        onDone={() => { setDiff(null); setHighlight(new Set()) }} />
           )}
           {saveError && <p className="map-toast notice notice-error" role="alert">{saveError}</p>}
+          {venueNotice && !saveError && <p className="map-toast notice" role="status">{venueNotice}</p>}
           <Legend />
         </section>
 
@@ -131,9 +135,12 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
             {sheet ? 'Show the map' : plan ? `${Object.keys(plan.seats).length} seated · rules and story` : 'Rules and goals'}
           </button>
           <div className="panel-scroll">
-            {selected && plan?.status === 'ok'
+            {why && plan && guests[why]
+              ? <Why key={`${why}:${plan.version}`} eventId={ev.id} guest={guests[why]} plan={plan}
+                     onClose={() => setWhy(null)} onTable={id => { setWhy(null); setSelected(id) }} />
+              : selected && plan?.status === 'ok'
               ? <TableDetail id={selected} ev={ev} plan={plan} guests={guests} derived={ev.derived} onClose={() => setSelected(null)}
-                             onWhy={(id, anchor) => setWhy({ id, anchor })} />
+                             onWhy={id => setWhy(id)} />
               : <>
                   {plan ? <PlanSummary plan={plan} ev={ev} /> : <FirstRun ev={ev} />}
                   <SeatCheck ev={ev} />
@@ -172,9 +179,6 @@ export default function Planner({ eventId, onExit }: { eventId: string; onExit: 
           </footer>
         </aside>
       </main>
-      {why && plan && guests[why.id] && (
-        <Why key={`${why.id}:${plan.version}`} eventId={ev.id} guest={guests[why.id]} plan={plan} anchor={why.anchor} onClose={() => setWhy(null)} />
-      )}
       {rsvpOpen && <RsvpDialog guests={ev.guests} onApply={applyRsvp} onClose={() => setRsvpOpen(false)} />}
     </div>
   )
@@ -333,14 +337,18 @@ function FirstRun({ ev }: { ev: WeddingEvent }) {
 
 function TableDetail({ id, ev, plan, guests, derived, onClose, onWhy }: {
   id: string; ev: WeddingEvent; plan: Plan; guests: Record<string, Guest>; derived: Derived; onClose: () => void
-  onWhy: (id: string, anchor: DOMRect) => void
+  onWhy: (id: string) => void
 }) {
   const t = ev.venue.tables.find(x => x.id === id)!
   const s = derived.tables[id]
   const list = (plan.tables[id] ?? []).map(g => guests[g]).filter(Boolean)
   const facts = [`Warmth ${Math.round(s.warmth)}/10${s.warm ? ', near a heater' : s.cold ? ', draughty' : ''}`]
-  if (s.accessible) facts.push('On the ramp path')
+  if (s.accessible && list.some(g => g.tags.includes('wheelchair'))) facts.push('On the ramp path, for the wheelchair')
   facts.push(s.noise > 5 ? 'Close to a speaker' : 'Away from the speakers')
+  const families = new Map<string, string[]>()
+  for (const g of list) families.set(g.household, [...(families.get(g.household) ?? []), g.name])
+  const special = list.some(g => (g.age !== null && (g.age >= 75 || g.age <= 1)) || g.tags.includes('wheelchair') || g.tags.includes('hearing_impaired'))
+    || list.some(g => plan.reasons[g.id]?.some(r => r.code === 'RULE' || r.code === 'APART_FROM'))
   return (
     <section className="block table-detail">
       <div className="td-head">
@@ -348,11 +356,17 @@ function TableDetail({ id, ev, plan, guests, derived, onClose, onWhy }: {
         <button className="btn btn-quiet" onClick={onClose}>Close</button>
       </div>
       <p className="small muted">{facts.join(' · ')}</p>
+      {list.length > 0 && (
+        <ul className="td-fams">
+          {[...families].map(([h, names]) => <li key={h}>{familyLine(h, names)}</li>)}
+        </ul>
+      )}
+      {list.length > 0 && !special && <p className="small faint">Seated with family; no special needs at this table.</p>}
       {list.length === 0
         ? <p className="muted">Nobody here in this plan.</p>
         : <ol className="seat-list">
             {list.map(g => (
-              <li key={g.id}><button className="sl-row" onClick={e => onWhy(g.id, e.currentTarget.getBoundingClientRect())}
+              <li key={g.id}><button className="sl-row" onClick={() => onWhy(g.id)}
                                      aria-label={`${g.name}: why here?`}>
                 <span className={`swatch side-${g.side || 'none'}`} aria-hidden="true" />
                 <span className="sl-name">{g.name}</span>

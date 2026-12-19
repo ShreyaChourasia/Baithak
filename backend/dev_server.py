@@ -15,6 +15,7 @@ from fastapi import FastAPI, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from solver import Rule, Weights, describe_rule, venue_from_dict
+from solver.scores import clear_ramp
 
 from . import rules as rule_reader
 from .importer import parse_guests
@@ -99,9 +100,15 @@ def put_venue(event_id: str, body: VenueIn):
     v = body.venue
     if not isinstance(v.get("tables"), list) or not isinstance(v.get("features"), list):
         raise HTTPException(400, "Venue needs tables and features.")
+    shaped = venue_from_dict(v)
+    moved = clear_ramp(shaped)
+    for fd, f in zip(v["features"], shaped.features):
+        if f.label in moved:
+            fd["x"], fd["y"] = f.x, f.y
     ev["venue"] = v
     store(ev)
-    return dict(venue=v, derived=derived(v))
+    notice = f"Keep the ramp clear for wheelchairs: moved {', '.join(moved)} off the ramp path." if moved else None
+    return dict(venue=v, derived=derived(v), notice=notice)
 
 
 @app.put("/api/events/{event_id}/weights")

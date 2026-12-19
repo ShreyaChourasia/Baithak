@@ -56,7 +56,7 @@ export const api = {
     return call<ImportResult>('/events', { method: 'POST', body: form })
   },
   event: (id: string) => call<WeddingEvent>(`/events/${id}`),
-  putVenue: (id: string, venue: Venue) => call<{ venue: Venue; derived: Derived }>(`/events/${id}/venue`, json('PUT', { venue })),
+  putVenue: (id: string, venue: Venue) => call<{ venue: Venue; derived: Derived; notice?: string | null }>(`/events/${id}/venue`, json('PUT', { venue })),
   putWeights: (id: string, w: Weights) => call<Weights>(`/events/${id}/weights`, json('PUT', w)),
   parseRule: (id: string, text: string) => call<Parsed>(`/events/${id}/rules/parse`, json('POST', { text })),
   previewRule: (id: string, draft: Draft) => call<{ summary: string; missing: string[] }>(`/events/${id}/rules/preview`, json('POST', { draft })),

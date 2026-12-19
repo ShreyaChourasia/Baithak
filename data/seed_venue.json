@@ -321,8 +321,8 @@
     {
       "kind": "heater",
       "label": "Heater 3",
-      "x": 30,
-      "y": 25
+      "x": 36.5,
+      "y": 27
     },
     {
       "kind": "heater",

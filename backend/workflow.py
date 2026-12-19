@@ -10,7 +10,7 @@ from dataclasses import asdict
 
 import solver
 from solver import Guest, Rule, Weights, venue_from_dict
-from solver.scores import warmth_at
+from solver.scores import ramp_blockers, warmth_at
 
 STEPS = [
     ("validate", "Checking the guest list"),
@@ -49,6 +49,10 @@ def validate(event, **_):
         raise PlanError("No confirmed guests yet. Upload a guest list or mark some guests as coming.")
     if not event["venue"]["tables"]:
         raise PlanError("The venue has no tables. Add tables in the venue editor.")
+    blocked = ramp_blockers(venue_from_dict(event["venue"]))
+    if blocked:
+        raise PlanError(f"Keep the ramp clear for wheelchairs: move {', '.join(f.label or f.kind for f in blocked)} "
+                        f"at least 1.5 m away from the ramp path.")
     ids = {g["id"] for g in event["guests"]}
     for r in event.get("rules", []):
         missing = [gid for gid in r.get("guests", []) if gid not in ids]
