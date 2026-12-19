@@ -64,3 +64,11 @@ def test_six_pm_replan_moves_only_a_handful(seed, first_plan):
     assert sorted(d["added"]) == sorted(g.id for g in kapoors)
     assert len(d["moved"]) <= 8, d["moved"]
     assert res2.rules_satisfied == (3, 3)
+
+
+def test_same_input_same_plan(seed):
+    guests, venue, rules = seed
+    a = solve(guests, venue, rules, time_limit=3)
+    b = solve(guests, venue, rules, time_limit=3)
+    assert a.status == b.status == "ok"
+    assert a.table_of == b.table_of

@@ -96,6 +96,9 @@ def _split(members: list[Guest], k: int) -> list[list[Guest]]:
     return chunks
 
 
+DET_PER_SECOND = 1.0  # deterministic-time units per requested second; ~3 s wall on a laptop at 10
+
+
 def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: Weights = Weights(),
           previous: dict[str, str] | None = None, locks: dict[str, str] | None = None,
           time_limit: float = 10.0, workers: int = 8) -> Result:
@@ -141,7 +144,7 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
     def same_or_next(u: Unit, v: Unit, lit=None):
         for t in T:
             when = [x[u.id, t]] + ([lit] if lit is not None else [])
-            m.Add(sum(x[v.id, s] for s in adj[t] | {t}) >= 1).OnlyEnforceIf(when)
+            m.Add(sum(x[v.id, s] for s in sorted(adj[t] | {t})) >= 1).OnlyEnforceIf(when)
 
     # Built-in hard rules
     for u in units:
@@ -177,7 +180,7 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
                 if lit is not None:
                     forbid(u, [t for t in T if t not in ok], lit)
                 else:
-                    obj += [SOFT_RULE * x[u.id, t] for t in ok]
+                    obj += [SOFT_RULE * x[u.id, t] for t in T if t in ok]
         elif r.type == "table_reserved_for":
             keep = set(r.guests)
             outsiders = [u for u in units if not any(g.id in keep for g in u.guests)
@@ -189,7 +192,7 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
                     obj += [-SOFT_RULE * x[u.id, t] for t in r.tables if t in capacity]
         elif r.type == "keep_apart":
             for a, b in itertools.combinations(us, 2):
-                pairs = [(t, t) for t in T] + ([(t, s) for t in T for s in adj[t]] if r.strict else [])
+                pairs = [(t, t) for t in T] + ([(t, s) for t in T for s in sorted(adj[t])] if r.strict else [])
                 for t, s in pairs:
                     if lit is not None:
                         m.AddBoolOr([x[a.id, t].Not(), x[b.id, s].Not()]).OnlyEnforceIf(lit)
@@ -231,7 +234,7 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
     groups = defaultdict(list)
     langs = defaultdict(list)
     for u in units:
-        for grp in {gr for g in u.guests for gr in g.groups}:
+        for grp in dict.fromkeys(gr for g in u.guests for gr in g.groups):
             groups[grp].append(u)
         lang = max((g.language for g in u.guests), key=[g.language for g in u.guests].count)
         if lang:
@@ -263,10 +266,10 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
     # Stability: every guest who keeps their previous table is worth a lot
     for u in units:
         prev_tables = [previous.get(g.id) for g in u.guests if previous.get(g.id) in capacity]
-        for t in set(prev_tables):
+        for t in sorted(set(prev_tables)):
             obj.append(STABILITY * prev_tables.count(t) * x[u.id, t])
         if prev_tables:
-            best = max(set(prev_tables), key=prev_tables.count)
+            best = max(sorted(set(prev_tables)), key=prev_tables.count)
             for t in T:
                 m.AddHint(x[u.id, t], t == best)
     m.Maximize(sum(obj))
@@ -277,7 +280,11 @@ def solve(guests: list[Guest], venue: Venue, rules: list[Rule] = (), weights: We
     for lit in lits:
         run.Add(run.GetBoolVarFromProtoIndex(lit.Index()) == 1)
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = time_limit
+    # Same input, same plan: fixed seed, interleaved workers and a deterministic budget; wall clock is only a safety cap.
+    solver.parameters.random_seed = 7
+    solver.parameters.interleave_search = True
+    solver.parameters.max_deterministic_time = time_limit * DET_PER_SECOND
+    solver.parameters.max_time_in_seconds = max(time_limit * 3, 30)
     solver.parameters.num_workers = workers
     solver.parameters.relative_gap_limit = 0.002
     status = solver.Solve(run)
