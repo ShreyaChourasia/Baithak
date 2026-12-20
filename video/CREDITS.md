@@ -5,7 +5,7 @@
 - **Source:** HeyGen music catalog, fetched through HyperFrames `media-use` (provider `heygen.audio.sounds`), track id `b361435404374dd6bd35648eaaf7a4c7`, on 20 Dec 2026.
 - **Licence:** HeyGen's terms for its music catalog. **TO CONFIRM before publishing:** check HeyGen's current terms of service for using catalog music in a video posted outside HeyGen (YouTube) and copy the exact licence name here.
 - **How it's used:** the 30 s track's own intro, then its 2–22.5 s body looped with 2.5 s equal-power crossfades, a 4 s fade-out, normalised to −16 LUFS. Two beds: `assets/bgm/warm-santoor-63s.wav` (the motion reel) and `assets/bgm/warm-santoor-3min.wav` (the final edit; duck it about 10 dB under the voiceover).
-- The audio files are kept out of git. To fetch the track again: `npx hyperframes media-use resolve --type bgm --intent "warm indian santoor instrumental" --project .`, then rebuild the beds (the ffmpeg recipe is in the commit that added this file).
+- The audio files are kept out of git. To fetch the track again: `npx hyperframes media-use resolve --type bgm --intent "warm indian santoor instrumental" --project .`, then rebuild the beds with `python3 make-music-bed.py .media/audio/bgm/bgm_001.wav 63 assets/bgm/warm-santoor-63s.wav` (and `180 … warm-santoor-3min.wav`).
 
 ## Fonts
 - Mukta and Tiro Devanagari Hindi, SIL Open Font License 1.1 (copied from the app's `@fontsource` packages).
