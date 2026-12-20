@@ -1,0 +1,55 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--ground); }
+    #q-head { position: absolute; left: 160px; top: 104px; font: 400 64px/1.1 var(--font-display); color: var(--ink); }
+    #q-head .w { display: inline-block; }
+    #q-find { color: var(--marigold-ink); }
+    /* the real poster from the live app (Plans → Guest finder QR → Print poster) */
+    #q-poster { position: absolute; left: 200px; top: 250px; width: 640px; height: 669px; background: #fff;
+        border-radius: 8px; box-shadow: 0 24px 50px rgba(42,30,26,.14), 0 2px 6px rgba(42,30,26,.08); overflow: hidden; }
+    #q-poster img { position: absolute; inset: 0; width: 640px; height: 669px; }
+    /* the QR code sits at x 153–487, y 194–528 inside the card */
+    #q-scan { position: absolute; left: 140px; top: 194px; width: 360px; height: 4px; border-radius: 2px;
+        background: var(--marigold); box-shadow: 0 0 18px 6px rgba(242,163,58,.45); opacity: 0; }
+    /* a plain phone frame around the real 390 px screens */
+    #q-phone { position: absolute; left: 1160px; top: 196px; width: 381px; height: 788px; padding: 14px;
+        background: #2a1e1a; border-radius: 54px; box-shadow: 0 30px 60px rgba(42,30,26,.25); transform-origin: 50% 0%; }
+    #q-screen { position: relative; width: 353px; height: 760px; border-radius: 42px; overflow: hidden; background: #faf6ee; }
+    #q-screen img { position: absolute; left: 0; top: 0; width: 353px; height: 764px; }
+  </style>
+  <div id="root" data-composition-id="qr" data-width="1920" data-height="1080">
+    <h2 id="q-head"><span class="w" id="q-scan-w">Scan.</span> <span class="w" id="q-type">Type your name.</span> <span class="w" id="q-find">Find your table.</span></h2>
+    <div id="q-poster">
+      <img id="q-poster-img" src="assets/finder/poster.png" alt="Guest finder poster with a QR code" />
+      <div id="q-scan"></div>
+    </div>
+    <div id="q-phone" data-layout-allow-overflow>
+      <div id="q-screen">
+        <img id="q-s1" src="assets/finder/phone-1-search.png" alt="Finder search screen in Hindi" />
+        <img id="q-s2" src="assets/finder/phone-2-typed.png" alt="The name typed in Hindi" />
+        <img id="q-s3" src="assets/finder/phone-3-answer.png" alt="The answer: table 24 with the path from the main entrance" />
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // 1. the poster arrives and its QR code is scanned
+    tl.fromTo("#q-scan-w", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 0.2);
+    tl.fromTo("#q-poster", { opacity: 0, y: 40, rotation: -4 }, { opacity: 1, y: 0, rotation: -2, duration: 0.8, ease: "expo.out" }, 0.3);
+    tl.fromTo("#q-scan", { opacity: 0, y: 0 }, { opacity: 1, duration: 0.15 }, 1.3);
+    tl.to("#q-scan", { y: 334, duration: 0.9, ease: "power1.inOut" }, 1.3);
+    tl.to("#q-scan", { opacity: 0, duration: 0.2 }, 2.2);
+    // 2. the finder opens on the phone, the guest types their name in Hindi
+    tl.fromTo("#q-phone", { opacity: 0, x: 90 }, { opacity: 1, x: 0, duration: 0.7, ease: "expo.out" }, 2.4);
+    tl.fromTo("#q-s2", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out" }, 4.0);
+    tl.fromTo("#q-type", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 3.8);
+    // 3. the answer: their table and the path from the main entrance
+    tl.fromTo("#q-s3", { opacity: 0, scale: 1.03 }, { opacity: 1, scale: 1, duration: 0.35, ease: "power3.out" }, 5.6);
+    tl.fromTo("#q-find", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 5.8);
+    // the poster steps aside and the phone comes forward
+    tl.to("#q-poster", { opacity: 0, x: -120, filter: "blur(4px)", duration: 0.6, ease: "power3.in" }, 7.8);
+    tl.to("#q-phone", { x: -390, scale: 1.12, duration: 1.0, ease: "power2.inOut" }, 8.0);
+    tl.set({}, {}, 13.9);
+    window.__timelines["qr"] = tl;
+  </script>
+</template>
