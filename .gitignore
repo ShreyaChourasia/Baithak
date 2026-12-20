@@ -30,3 +30,7 @@ video/media/
 video/node_modules/
 video/.hyperframes/
 video/.thumbnails/
+
+# licensed catalog music: kept out of git, see video/CREDITS.md to fetch it again
+video/assets/bgm/
+video/.media/audio/
