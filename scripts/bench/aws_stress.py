@@ -1,4 +1,4 @@
-"""Deployed API: 3 sequential plans (same seating?), a stable re-plan, 5 concurrent plans, GET latency. Usage: python -m scripts.bench.aws_stress <ApiUrl> [--seed-rules]"""
+"""Deployed API: 3 sequential plans (same seating?), a stable re-plan, 5 concurrent plans, GET latency. Usage: python -m scripts.bench.aws_stress <ApiUrl> [--seed-rules | --play-demo]"""
 import json, sys, time, statistics, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 API = sys.argv[1]
@@ -16,11 +16,17 @@ def plan(ev_id, stable=False):
     return r, time.perf_counter() - t0
 def one(i):
     ev, _ = call("/events/demo", {})
-    if "--seed-rules" in sys.argv[2:]:
+    if "--seed-rules" in sys.argv[2:] or "--play-demo" in sys.argv[2:]:
         from dataclasses import asdict
         from solver import load_rules_json
 
-        for rule in load_rules_json("data/seed_rules.json"):
+        rules = load_rules_json("data/seed_rules.json")
+        if "--play-demo" in sys.argv[2:]:
+            from solver import load_guests_csv
+            guests = load_guests_csv("data/seed_wedding.csv")
+            rules[2].guests = [g.id for g in guests if g.confirmed and
+                               any(group.endswith("college") for group in g.groups)]
+        for rule in rules:
             slots = [{"kind": "guest", "mention": gid, "selected": [gid],
                       "candidates": [{"id": gid}]} for gid in rule.guests]
             draft = {**asdict(rule), "slots": slots}

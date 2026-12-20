@@ -154,7 +154,7 @@ def rule_proofs(event, table_of: dict) -> dict[str, str]:
 def save(event, result, diff, kind, held: dict[str, int] | None = None, **_):
     plan = dict(
         version=len(event["plans"]) + 1, created_at=time.time(), kind=kind, status=result.status,
-        message=result.message, table_of=result.table_of, seats={g: list(v) for g, v in result.seats.items()},
+        message=result.message, basic_plan=result.basic_plan, table_of=result.table_of, seats={g: list(v) for g, v in result.seats.items()},
         tables=result.tables, scores=result.scores,
         reasons={g: [{**r, "text": solver.reason_text(r)} for r in rs] for g, rs in result.reasons.items()},
         rules_satisfied=list(result.rules_satisfied), rule_status=result.rule_status,

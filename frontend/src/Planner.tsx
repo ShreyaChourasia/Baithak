@@ -569,6 +569,7 @@ function PlanSummary({ plan, ev }: { plan: Plan; ev: WeddingEvent }) {
         {total > 0 && <span className={`pill ${kept === total ? 'pill-ok' : 'pill-bad'}`}>{kept}/{total} rules kept</span>}
       </div>
       <p className="small muted">Plan {plan.version}{free ? ` · ${free} tables free` : ''} · found in {(plan.solve_ms / 1000).toFixed(1)} s</p>
+      {plan.basic_plan && <p className="notice" role="status">{plan.message || 'Basic plan: all hard rules are met, but seating preferences were not optimized. Try Plan seating again.'}</p>}
       <dl className="meters">
         {rows.map(([key, label]) => {
           const v = s[key], t = targetFor(key, ev.weights), j = judge(key, v, t)

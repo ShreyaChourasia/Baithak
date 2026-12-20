@@ -9,7 +9,7 @@ export type TableScore = { warmth: number; noise: number; accessible: boolean; a
 export type Derived = { tables: Record<string, TableScore>; adjacency: Record<string, string[]>; heat: { cols: number; rows: number; values: number[] } }
 export type Reason = { code: string; [k: string]: unknown }
 export type Plan = {
-  version: number; kind: string; created_at?: number; status: 'ok' | 'conflict' | 'no_seats' | 'timeout'; message: string
+  version: number; kind: string; created_at?: number; status: 'ok' | 'conflict' | 'no_seats' | 'timeout'; message: string; basic_plan?: boolean
   table_of: Record<string, string>; seats: Record<string, [string, number]>; tables: Record<string, string[]>
   reasons: Record<string, Reason[]>; scores: Record<string, number>; rules_satisfied: [number, number]
   conflicts: { key: string; text: string; relax: { action: string; label: string }[] }[]
