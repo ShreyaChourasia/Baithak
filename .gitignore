@@ -23,3 +23,10 @@ samconfig.toml
 skills-lock.json
 .agents/
 graphify-out/
+
+# video: renders and large media stay out of git
+video/renders/
+video/media/
+video/node_modules/
+video/.hyperframes/
+video/.thumbnails/
