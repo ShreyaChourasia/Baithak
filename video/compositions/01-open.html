@@ -1,0 +1,89 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--ground); }
+    #o-cold { position: absolute; inset: 0; background:
+        linear-gradient(90deg, rgba(79,115,145,.42) 0%, rgba(79,115,145,.16) 26%, rgba(79,115,145,0) 48%),
+        linear-gradient(270deg, rgba(79,115,145,.34) 0%, rgba(79,115,145,.10) 22%, rgba(79,115,145,0) 42%); }
+    .o-glow { position: absolute; width: 760px; height: 760px; margin: -380px 0 0 -380px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(242,163,58,.55) 0%, rgba(242,163,58,.22) 38%, rgba(242,163,58,0) 68%); }
+    .o-heater { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%;
+        background: var(--marigold); box-shadow: 0 0 0 8px rgba(242,163,58,.28), 0 0 0 18px rgba(242,163,58,.12); }
+    #o-lines { position: absolute; left: 0; right: 0; top: 250px; text-align: center; }
+    #o-l1 { font: 400 132px/1.05 var(--font-display); color: var(--ink); }
+    #o-l2 { margin-top: 34px; font: 400 76px/1.1 var(--font-display); color: var(--ink-2); }
+    #o-l2 .w { display: inline-block; }
+    #o-heaters { color: var(--marigold-ink); }
+  </style>
+  <div id="root" data-composition-id="open" data-width="1920" data-height="1080">
+    <div id="o-cold"></div>
+      <div class="o-glow" id="o-glow-1" style="left:300px; top:760px"></div>
+      <div class="o-glow" id="o-glow-2" style="left:700px; top:860px"></div>
+      <div class="o-glow" id="o-glow-3" style="left:1060px; top:720px"></div>
+      <div class="o-glow" id="o-glow-4" style="left:1420px; top:860px"></div>
+      <div class="o-glow" id="o-glow-5" style="left:1740px; top:740px"></div>
+    <div class="o-heater" id="o-heater-1" style="left:300px; top:760px"></div>
+    <div class="o-heater" id="o-heater-2" style="left:700px; top:860px"></div>
+    <div class="o-heater" id="o-heater-3" style="left:1060px; top:720px"></div>
+    <div class="o-heater" id="o-heater-4" style="left:1420px; top:860px"></div>
+    <div class="o-heater" id="o-heater-5" style="left:1740px; top:740px"></div>
+    <svg id="o-toran" class="toran" viewBox="0 0 1280 34" preserveAspectRatio="xMinYMin slice" aria-hidden="true">
+  <path id="o-toran-string" class="toran-string" d="M0 5 Q20 10 40 5 Q60 10 80 5 Q100 10 120 5 Q140 10 160 5 Q180 10 200 5 Q220 10 240 5 Q260 10 280 5 Q300 10 320 5 Q340 10 360 5 Q380 10 400 5 Q420 10 440 5 Q460 10 480 5 Q500 10 520 5 Q540 10 560 5 Q580 10 600 5 Q620 10 640 5 Q660 10 680 5 Q700 10 720 5 Q740 10 760 5 Q780 10 800 5 Q820 10 840 5 Q860 10 880 5 Q900 10 920 5 Q940 10 960 5 Q980 10 1000 5 Q1020 10 1040 5 Q1060 10 1080 5 Q1100 10 1120 5 Q1140 10 1160 5 Q1180 10 1200 5 Q1220 10 1240 5 Q1260 10 1280 5" pathLength="100" />
+  <g class="o-drop toran-drop"><line x1="20" y1="9.5" x2="20" y2="14" class="toran-thread" /><path d="M7 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M33 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="20" cy="19" r="6.2" class="toran-petals" /><circle cx="20" cy="19" r="4.2" class="toran-petals-2" /><circle cx="20" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="60" y1="9.5" x2="60" y2="14" class="toran-thread" /><path d="M47 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M73 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="60" cy="19" r="6.2" class="toran-petals" /><circle cx="60" cy="19" r="4.2" class="toran-petals-2" /><circle cx="60" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="100" y1="9.5" x2="100" y2="14" class="toran-thread" /><path d="M87 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M113 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="100" cy="19" r="6.2" class="toran-petals" /><circle cx="100" cy="19" r="4.2" class="toran-petals-2" /><circle cx="100" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="140" y1="9.5" x2="140" y2="14" class="toran-thread" /><path d="M127 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M153 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="140" cy="19" r="6.2" class="toran-petals" /><circle cx="140" cy="19" r="4.2" class="toran-petals-2" /><circle cx="140" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="180" y1="9.5" x2="180" y2="14" class="toran-thread" /><path d="M167 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M193 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="180" cy="19" r="6.2" class="toran-petals" /><circle cx="180" cy="19" r="4.2" class="toran-petals-2" /><circle cx="180" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="220" y1="9.5" x2="220" y2="14" class="toran-thread" /><path d="M207 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M233 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="220" cy="19" r="6.2" class="toran-petals" /><circle cx="220" cy="19" r="4.2" class="toran-petals-2" /><circle cx="220" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="260" y1="9.5" x2="260" y2="14" class="toran-thread" /><path d="M247 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M273 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="260" cy="19" r="6.2" class="toran-petals" /><circle cx="260" cy="19" r="4.2" class="toran-petals-2" /><circle cx="260" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="300" y1="9.5" x2="300" y2="14" class="toran-thread" /><path d="M287 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M313 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="300" cy="19" r="6.2" class="toran-petals" /><circle cx="300" cy="19" r="4.2" class="toran-petals-2" /><circle cx="300" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="340" y1="9.5" x2="340" y2="14" class="toran-thread" /><path d="M327 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M353 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="340" cy="19" r="6.2" class="toran-petals" /><circle cx="340" cy="19" r="4.2" class="toran-petals-2" /><circle cx="340" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="380" y1="9.5" x2="380" y2="14" class="toran-thread" /><path d="M367 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M393 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="380" cy="19" r="6.2" class="toran-petals" /><circle cx="380" cy="19" r="4.2" class="toran-petals-2" /><circle cx="380" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="420" y1="9.5" x2="420" y2="14" class="toran-thread" /><path d="M407 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M433 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="420" cy="19" r="6.2" class="toran-petals" /><circle cx="420" cy="19" r="4.2" class="toran-petals-2" /><circle cx="420" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="460" y1="9.5" x2="460" y2="14" class="toran-thread" /><path d="M447 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M473 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="460" cy="19" r="6.2" class="toran-petals" /><circle cx="460" cy="19" r="4.2" class="toran-petals-2" /><circle cx="460" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="500" y1="9.5" x2="500" y2="14" class="toran-thread" /><path d="M487 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M513 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="500" cy="19" r="6.2" class="toran-petals" /><circle cx="500" cy="19" r="4.2" class="toran-petals-2" /><circle cx="500" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="540" y1="9.5" x2="540" y2="14" class="toran-thread" /><path d="M527 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M553 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="540" cy="19" r="6.2" class="toran-petals" /><circle cx="540" cy="19" r="4.2" class="toran-petals-2" /><circle cx="540" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="580" y1="9.5" x2="580" y2="14" class="toran-thread" /><path d="M567 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M593 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="580" cy="19" r="6.2" class="toran-petals" /><circle cx="580" cy="19" r="4.2" class="toran-petals-2" /><circle cx="580" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="620" y1="9.5" x2="620" y2="14" class="toran-thread" /><path d="M607 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M633 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="620" cy="19" r="6.2" class="toran-petals" /><circle cx="620" cy="19" r="4.2" class="toran-petals-2" /><circle cx="620" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="660" y1="9.5" x2="660" y2="14" class="toran-thread" /><path d="M647 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M673 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="660" cy="19" r="6.2" class="toran-petals" /><circle cx="660" cy="19" r="4.2" class="toran-petals-2" /><circle cx="660" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="700" y1="9.5" x2="700" y2="14" class="toran-thread" /><path d="M687 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M713 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="700" cy="19" r="6.2" class="toran-petals" /><circle cx="700" cy="19" r="4.2" class="toran-petals-2" /><circle cx="700" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="740" y1="9.5" x2="740" y2="14" class="toran-thread" /><path d="M727 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M753 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="740" cy="19" r="6.2" class="toran-petals" /><circle cx="740" cy="19" r="4.2" class="toran-petals-2" /><circle cx="740" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="780" y1="9.5" x2="780" y2="14" class="toran-thread" /><path d="M767 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M793 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="780" cy="19" r="6.2" class="toran-petals" /><circle cx="780" cy="19" r="4.2" class="toran-petals-2" /><circle cx="780" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="820" y1="9.5" x2="820" y2="14" class="toran-thread" /><path d="M807 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M833 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="820" cy="19" r="6.2" class="toran-petals" /><circle cx="820" cy="19" r="4.2" class="toran-petals-2" /><circle cx="820" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="860" y1="9.5" x2="860" y2="14" class="toran-thread" /><path d="M847 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M873 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="860" cy="19" r="6.2" class="toran-petals" /><circle cx="860" cy="19" r="4.2" class="toran-petals-2" /><circle cx="860" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="900" y1="9.5" x2="900" y2="14" class="toran-thread" /><path d="M887 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M913 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="900" cy="19" r="6.2" class="toran-petals" /><circle cx="900" cy="19" r="4.2" class="toran-petals-2" /><circle cx="900" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="940" y1="9.5" x2="940" y2="14" class="toran-thread" /><path d="M927 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M953 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="940" cy="19" r="6.2" class="toran-petals" /><circle cx="940" cy="19" r="4.2" class="toran-petals-2" /><circle cx="940" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="980" y1="9.5" x2="980" y2="14" class="toran-thread" /><path d="M967 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M993 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="980" cy="19" r="6.2" class="toran-petals" /><circle cx="980" cy="19" r="4.2" class="toran-petals-2" /><circle cx="980" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="1020" y1="9.5" x2="1020" y2="14" class="toran-thread" /><path d="M1007 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M1033 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="1020" cy="19" r="6.2" class="toran-petals" /><circle cx="1020" cy="19" r="4.2" class="toran-petals-2" /><circle cx="1020" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="1060" y1="9.5" x2="1060" y2="14" class="toran-thread" /><path d="M1047 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M1073 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="1060" cy="19" r="6.2" class="toran-petals" /><circle cx="1060" cy="19" r="4.2" class="toran-petals-2" /><circle cx="1060" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="1100" y1="9.5" x2="1100" y2="14" class="toran-thread" /><path d="M1087 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M1113 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="1100" cy="19" r="6.2" class="toran-petals" /><circle cx="1100" cy="19" r="4.2" class="toran-petals-2" /><circle cx="1100" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="1140" y1="9.5" x2="1140" y2="14" class="toran-thread" /><path d="M1127 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M1153 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="1140" cy="19" r="6.2" class="toran-petals" /><circle cx="1140" cy="19" r="4.2" class="toran-petals-2" /><circle cx="1140" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="1180" y1="9.5" x2="1180" y2="14" class="toran-thread" /><path d="M1167 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M1193 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="1180" cy="19" r="6.2" class="toran-petals" /><circle cx="1180" cy="19" r="4.2" class="toran-petals-2" /><circle cx="1180" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="1220" y1="9.5" x2="1220" y2="14" class="toran-thread" /><path d="M1207 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M1233 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="1220" cy="19" r="6.2" class="toran-petals" /><circle cx="1220" cy="19" r="4.2" class="toran-petals-2" /><circle cx="1220" cy="19" r="1.8" class="toran-eye" /></g>
+  <g class="o-drop toran-drop"><line x1="1260" y1="9.5" x2="1260" y2="14" class="toran-thread" /><path d="M1247 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><path d="M1273 7 q-3.5 9 0 15 q3.5 -6 0 -15 z" class="toran-leaf" /><circle cx="1260" cy="19" r="6.2" class="toran-petals" /><circle cx="1260" cy="19" r="4.2" class="toran-petals-2" /><circle cx="1260" cy="19" r="1.8" class="toran-eye" /></g>
+</svg>
+
+    <div id="o-lines">
+      <h1 id="o-l1">Shaadi season.</h1>
+      <p id="o-l2"><span class="w" id="o-guests">388 guests.</span> <span class="w" id="o-heaters">5 heaters.</span></p>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    // garland: the string draws left to right, each marigold drops in just behind it
+    tl.fromTo("#o-toran-string", { strokeDasharray: "100 120", strokeDashoffset: 110 }, { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut", autoRound: false }, 0.1);
+    tl.fromTo(".o-drop", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out", stagger: 0.03 }, 0.25);
+    // title, then the numbers word by word
+    tl.fromTo("#o-l1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.6, ease: "power4.out" }, 0.9);
+    tl.fromTo("#o-guests", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 2.0);
+    tl.fromTo("#o-heaters", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 2.7);
+    // the draught creeps in from both doors...
+    tl.fromTo("#o-cold", { opacity: 0 }, { opacity: 1, duration: 2.6, ease: "power1.inOut" }, 3.4);
+    // ...and the five heaters push it back, one after another
+    tl.fromTo(".o-glow", { opacity: 0, scale: 0.35 }, { opacity: 1, scale: 1, duration: 1.4, ease: "expo.out", stagger: 0.35 }, 6.2);
+    tl.fromTo(".o-heater", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.6)", stagger: 0.35 }, 6.0);
+    tl.to("#o-cold", { opacity: 0.28, duration: 2.4, ease: "power2.out" }, 6.6);
+    // clean exit before the cut
+    tl.to("#o-lines", { opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in" }, 11.55);
+    window.__timelines["open"] = tl;
+  </script>
+</template>

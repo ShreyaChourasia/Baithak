@@ -1,0 +1,60 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--ground); }
+    #c-head { position: absolute; left: 160px; top: 110px; font: 400 76px/1.1 var(--font-display); color: var(--ink); }
+    #c-head .w { display: inline-block; }
+    #c-sheet { position: absolute; left: 160px; top: 270px; width: 960px; background: var(--surface);
+        border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 18px 40px rgba(42,30,26,.08); }
+    #c-sheet table { width: 100%; border-collapse: collapse; font: 400 24px/1 var(--font-ui); color: var(--ink-2); }
+    #c-sheet th { text-align: left; font-weight: 600; color: var(--ink); background: #f3ebdd; padding: 16px 18px; }
+    #c-sheet td { padding: 14px 18px; border-top: 1px solid var(--line); white-space: nowrap; }
+    #c-more { padding: 14px 18px; border-top: 1px solid var(--line); font: 400 22px/1 var(--font-ui); color: var(--ink-3); }
+    #c-chat { position: absolute; left: 1180px; top: 270px; width: 600px; display: flex; flex-direction: column; gap: 26px; }
+    #c-chat-title { font: 600 26px/1 var(--font-ui); color: var(--ink-3); letter-spacing: .02em; }
+    .c-msg { align-self: flex-start; max-width: 600px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: 26px 26px 26px 8px; padding: 18px 26px 22px; box-shadow: 0 10px 24px rgba(42,30,26,.07); transform-origin: 0% 100%; }
+    .c-who { display: block; font: 600 26px/1.2 var(--font-ui); color: var(--rani); margin-bottom: 6px; }
+    .c-text { display: block; font: 400 38px/1.25 var(--font-ui); color: var(--ink); }
+  </style>
+  <div id="root" data-composition-id="chaos" data-width="1920" data-height="1080">
+    <h2 id="c-head"><span class="w" id="c-h1">One guest sheet.</span> <span class="w" id="c-h2">A family full of rules.</span></h2>
+    <div id="c-sheet">
+      <table>
+        <thead><tr><th>Name</th><th>Family</th><th>Side</th><th>Age</th><th>Relation</th></tr></thead>
+        <tbody>
+          <tr class="c-row"><td>Suresh Sharma</td><td>Suresh Sharma family</td><td>bride</td><td>56</td><td>father of the bride</td></tr>
+          <tr class="c-row"><td>Vihaan Gupta</td><td>Ankit Gupta family</td><td>bride</td><td>1</td><td>cousin's son</td></tr>
+          <tr class="c-row"><td>Rohit Nair</td><td>Rohit Nair (college friend)</td><td>bride</td><td>32</td><td>college friend</td></tr>
+          <tr class="c-row"><td>Saurabh Nigam</td><td>Saurabh Nigam family</td><td>groom</td><td>50</td><td>fufa</td></tr>
+          <tr class="c-row"><td>Dinesh Mathur</td><td>Dinesh Mathur family</td><td>bride</td><td>44</td><td>father's colleague</td></tr>
+          <tr class="c-row"><td>Ritu Jain</td><td>Vikas Jain family</td><td>bride</td><td>45</td><td>mausi</td></tr>
+          <tr class="c-row"><td>Divya Khandelwal</td><td>Sunil Khandelwal family</td><td>bride</td><td>59</td><td>tai</td></tr>
+          <tr class="c-row"><td>Shweta Jain</td><td>Gaurav Jain family</td><td>bride</td><td>50</td><td>neighbour</td></tr>
+          <tr class="c-row"><td>Krish Mittal</td><td>Sanjay Mittal family</td><td>bride</td><td>13</td><td>cousin</td></tr>
+        </tbody>
+      </table>
+      <div id="c-more">… and 413 more rows</div>
+    </div>
+    <div id="c-chat" data-hold>
+      <div id="c-chat-title">Family group</div>
+        <div class="c-msg" id="c-m1"><span class="c-who">Bua</span><span class="c-text">Dadi heater ke paas</span></div>
+        <div class="c-msg" id="c-m2"><span class="c-who">Mummy</span><span class="c-text">Sharma chacha aur Verma mama ko alag rakhna</span></div>
+        <div class="c-msg" id="c-m3"><span class="c-who">Rohan</span><span class="c-text">keep all the college friends together</span></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#c-h1", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 0.2);
+    tl.fromTo("#c-sheet", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }, 0.5);
+    tl.fromTo(".c-row", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "power2.out", stagger: 0.07 }, 0.8);
+    tl.fromTo("#c-more", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.6);
+    // the rules arrive in the family chat, one message at a time
+    tl.fromTo("#c-h2", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 3.2);
+    tl.fromTo("#c-chat-title", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 3.6);
+    tl.to("#c-sheet", { opacity: 0.45, filter: "blur(1.5px)", duration: 0.8, ease: "power2.inOut" }, 3.8);
+    ["#c-m1", "#c-m2", "#c-m3"].forEach((m, i) =>
+      tl.fromTo(m, { opacity: 0, scale: 0.75 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.4)" }, 4.2 + i * 1.9));
+    tl.to("#c-head, #c-sheet, #c-chat", { opacity: 0, filter: "blur(8px)", duration: 0.25, ease: "power2.in" }, 11.55);
+    window.__timelines["chaos"] = tl;
+  </script>
+</template>

@@ -1,0 +1,34 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--ground); }
+    .b-card { position: absolute; inset: 0; }
+    .b-inner { position: absolute; left: 0; right: 0; top: 410px; text-align: center; }
+    .b-inner h2 { font: 400 118px/1.05 var(--font-display); color: var(--ink); }
+    .b-inner p { margin-top: 26px; font: 400 40px/1.2 var(--font-ui); color: var(--ink-2); }
+  </style>
+  <div id="root" data-composition-id="bridges" data-width="1920" data-height="1080">
+    <div class="b-card clip" id="b-twist" data-start="0" data-duration="3" data-track-index="0">
+      <div class="b-inner" id="b-twist-in"><h2>The 6 PM twist</h2><p>Late RSVP: a family of five</p></div>
+    </div>
+    <div class="b-card clip" id="b-venue" data-start="3" data-duration="3" data-track-index="0">
+      <div class="b-inner" id="b-venue-in"><h2>At the venue</h2><p>Guests find their own table</p></div>
+    </div>
+    <div class="b-card clip" id="b-hood" data-start="6" data-duration="3" data-track-index="0">
+      <div class="b-inner" id="b-hood-in"><h2>Under the hood</h2><p>How it runs on AWS</p></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#b-twist-in h2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 0.15);
+    tl.fromTo("#b-twist-in p", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 0.55);
+    tl.to("#b-twist-in", { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, 2.7);
+    tl.fromTo("#b-venue-in h2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 3.15);
+    tl.fromTo("#b-venue-in p", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 3.55);
+    tl.to("#b-venue-in", { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, 5.7);
+    tl.fromTo("#b-hood-in h2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power4.out" }, 6.15);
+    tl.fromTo("#b-hood-in p", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.out" }, 6.55);
+    tl.to("#b-hood-in", { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, 8.7);
+    tl.set({}, {}, 8.95);
+    window.__timelines["bridges"] = tl;
+  </script>
+</template>
